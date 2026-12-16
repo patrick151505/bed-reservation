@@ -1,0 +1,74 @@
+<?php
+
+use App\Http\Controllers\AddonController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AvailabilityController;
+use App\Http\Controllers\BedMovementController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PricingTierController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\WarehouseController;
+use Illuminate\Support\Facades\Route;
+
+// Admin-only system: no public pages and no registration.
+Route::redirect('/', '/dashboard');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability.index');
+    Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/open/{key}', [NotificationController::class, 'open'])->where('key', '[a-z_]+:[0-9:\-]+')->name('notifications.open');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/users/{user}/avatar', [ProfileController::class, 'avatar'])->name('users.avatar');
+
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    Route::resource('products', ProductController::class);
+    Route::post('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
+
+    Route::resource('pricing-tiers', PricingTierController::class);
+    Route::resource('addons', AddonController::class)->except('show');
+    Route::resource('warehouses', WarehouseController::class)->except('show');
+
+    // Quotations (JSON helpers first so they don't clash with {quotation})
+    Route::get('quotations/availability', [QuotationController::class, 'availability'])->name('quotations.availability');
+    Route::get('quotations/client-data/{client}', [QuotationController::class, 'clientData'])->name('quotations.client-data');
+    Route::resource('quotations', QuotationController::class);
+    Route::post('quotations/{quotation}/status', [QuotationController::class, 'status'])->name('quotations.status');
+    Route::get('quotations/{quotation}/print', [QuotationController::class, 'print'])->name('quotations.print');
+    Route::put('quotations/{quotation}/documents', [QuotationController::class, 'updateDocuments'])->name('quotations.documents');
+    Route::get('quotations/{quotation}/attachments/{attachment}', [QuotationController::class, 'attachment'])->name('quotations.attachments.show');
+    Route::delete('quotations/{quotation}/attachments/{attachment}', [QuotationController::class, 'destroyAttachment'])->name('quotations.attachments.destroy');
+    Route::post('quotations/{quotation}/movements', [BedMovementController::class, 'store'])->name('quotations.movements.store');
+    Route::delete('quotations/{quotation}/movements/{movement}', [BedMovementController::class, 'destroy'])->name('quotations.movements.destroy');
+
+    Route::put('quotations/{quotation}/due-date', [QuotationController::class, 'updateDueDate'])->name('quotations.due-date');
+
+    Route::get('payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
+    Route::post('payments', [\App\Http\Controllers\PaymentController::class, 'store'])->name('payments.store');
+    Route::delete('payments/{payment}', [\App\Http\Controllers\PaymentController::class, 'destroy'])->name('payments.destroy');
+    Route::get('payments/{payment}/proof', [\App\Http\Controllers\PaymentController::class, 'proof'])->name('payments.proof');
+
+    Route::resource('clients', ClientController::class);
+    Route::put('clients/{client}/prices', [ClientController::class, 'updatePrices'])->name('clients.prices');
+});

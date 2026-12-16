@@ -1,0 +1,224 @@
+@import 'tailwindcss';
+@import 'tom-select/dist/css/tom-select.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* Soft pastel admin theme (lavender / cyan / coral / indigo / peach) */
+@theme {
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+    --color-canvas: #f4f3fb;       /* page background */
+    --color-panel: #f5f6fa;        /* main content panel */
+    --color-ink: #2b2d42;          /* headings */
+    --color-muted: #9a9cb8;        /* secondary text */
+    --color-line: #eceef5;
+    --color-surface: #ffffff;      /* cards, sidebar, inputs on focus */
+
+    --color-primary: #6a4fd8;      /* logo purple */
+    --color-primary-dark: #5a3fc6;
+    --color-primary-deep: #1f1a3d; /* dark brand panel */
+    --color-accent: #4e9bf0;       /* logo blue slash */
+
+    --color-brand: #4fd1e8;       /* cyan – active nav, primary buttons */
+    --color-brand-dark: #2bbad3;
+    --color-lavender: #8b8ff7;
+    --color-coral: #ff7b8a;
+    --color-indigo: #5b5fd6;
+    --color-peach: #ffc56e;
+
+    --shadow-soft: 0 10px 30px -12px rgb(91 95 214 / 0.18);
+    --shadow-glow-brand: 0 8px 20px -6px rgb(79 209 232 / 0.6);
+}
+
+/* Dark mode: toggled by the .dark class on <html> (sun/moon button in the top bar) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark {
+    --color-canvas: #11121b;
+    --color-panel: #171925;
+    --color-surface: #1f2130;
+    --color-ink: #e6e7f2;
+    --color-muted: #8b8ea8;
+    --color-line: #2c2f42;
+    --shadow-soft: 0 10px 30px -12px rgb(0 0 0 / 0.55);
+    color-scheme: dark; /* native date pickers, scrollbars, selects */
+}
+
+/* Searchable dropdowns (Tom Select), themed like .input */
+.ts-wrapper.input {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.ts-wrapper .ts-control {
+    min-height: 46px;
+    padding: 0.75rem 2.5rem 0.75rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    box-shadow: none;
+}
+.ts-wrapper.focus .ts-control {
+    border-color: var(--color-brand);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 4px rgb(79 209 232 / 0.15);
+}
+.ts-wrapper .ts-control input {
+    color: var(--color-ink);
+    font-size: 0.875rem;
+}
+.ts-wrapper .ts-control input::placeholder {
+    color: var(--color-muted);
+}
+.ts-wrapper.single .ts-control::after {
+    right: 1rem;
+    border-color: var(--color-muted) transparent transparent;
+}
+.ts-wrapper.single.dropdown-active .ts-control::after {
+    border-color: transparent transparent var(--color-muted);
+}
+.ts-dropdown {
+    margin-top: 6px;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-soft);
+    font-size: 0.875rem;
+}
+.ts-dropdown .option {
+    padding: 0.6rem 1rem;
+}
+.ts-dropdown .active {
+    background: rgb(79 209 232 / 0.12);
+    color: var(--color-ink);
+}
+.ts-dropdown .option .highlight {
+    background: rgb(79 209 232 / 0.35);
+    border-radius: 3px;
+}
+.ts-dropdown .no-results {
+    padding: 0.6rem 1rem;
+    color: var(--color-muted);
+}
+
+/* Fullscreen layout (toggle in the top bar): edge-to-edge, no outer frame */
+html.layout-full [data-shell] {
+    max-width: none;
+    padding: 0;
+}
+html.layout-full [data-sidebar],
+html.layout-full [data-main] {
+    border-radius: 0;
+    box-shadow: none;
+}
+html.layout-full [data-sidebar] {
+    border-right: 1px solid var(--color-line);
+}
+/* Full width: sidebar fills one screen (not the page length), no gap */
+@media (min-width: 1024px) {
+    html.layout-full [data-shell] {
+        gap: 0;
+    }
+    html.layout-full [data-sidebar] {
+        min-height: 100vh;
+    }
+    html.layout-full [data-main] {
+        min-height: 100vh;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-2xl bg-surface p-6 shadow-[var(--shadow-soft)];
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white
+            shadow-[var(--shadow-glow-brand)] transition hover:bg-brand-dark focus:outline-none focus:ring-4 focus:ring-brand/30;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-3 text-sm font-medium text-ink
+            transition hover:border-brand hover:text-brand-dark focus:outline-none focus:ring-4 focus:ring-brand/15;
+    }
+
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-coral/10 px-5 py-3 text-sm font-medium text-coral
+            transition hover:bg-coral hover:text-white focus:outline-none focus:ring-4 focus:ring-coral/20;
+    }
+
+    .table {
+        @apply w-full text-left text-sm;
+    }
+    .table thead th {
+        @apply px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted;
+    }
+    .table tbody td {
+        @apply px-4 py-3.5;
+    }
+    .table tbody tr:nth-child(odd) td {
+        @apply bg-panel;
+    }
+    .table tbody tr td:first-child {
+        @apply rounded-l-xl;
+    }
+    .table tbody tr td:last-child {
+        @apply rounded-r-xl;
+    }
+
+    .input {
+        @apply w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm text-ink placeholder:text-muted
+            transition focus:border-brand focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15;
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-full px-5 py-2.5 text-sm text-muted transition hover:bg-panel hover:text-ink;
+    }
+
+    .nav-link-active {
+        @apply bg-brand font-medium text-white shadow-[var(--shadow-glow-brand)] hover:bg-brand hover:text-white;
+    }
+
+    .nav-sublink {
+        @apply block rounded-full px-4 py-2 text-sm text-muted transition hover:bg-panel hover:text-ink;
+    }
+
+    .nav-sublink-active {
+        @apply bg-brand font-medium text-white shadow-[var(--shadow-glow-brand)] hover:bg-brand hover:text-white;
+    }
+}
+
+/* Availability calendar: striped cells for beds resting in their buffer days */
+.cell-buffer {
+    background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgb(255 197 110 / 0.35) 5px 7px);
+}
+
+/* Charts: one series colour per mode (validated for contrast, lightness and chroma against each surface) */
+:root {
+    --viz-series: #5b5fd6;
+}
+html.dark {
+    --viz-series: #8b8ff7;
+}
+.viz-tip {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+    max-width: 16rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    box-shadow: var(--shadow-soft);
+}
