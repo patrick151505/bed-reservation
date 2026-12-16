@@ -2,6 +2,7 @@
 @php
     $showBooking ??= false;
     $showClient ??= false;
+    $readOnly ??= false; // reports: no Remove button
 @endphp
 <div class="overflow-x-auto">
     <table class="table">
@@ -46,11 +47,13 @@
                     </td>
                     <td class="whitespace-nowrap text-muted">{{ $payment->recorder?->name ?? '—' }}</td>
                     <td class="text-right">
+                        @unless ($readOnly)
                         <form method="POST" action="{{ route('payments.destroy', $payment) }}"
                               onsubmit="return confirm(@js('Remove the payment of '.money($payment->amount).' on '.$payment->paid_at->format('M d, Y').'? The balance goes back up.'))">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-xs text-muted hover:text-coral">Remove</button>
                         </form>
+                        @endunless
                     </td>
                 </tr>
             @empty

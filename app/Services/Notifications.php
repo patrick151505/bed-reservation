@@ -38,7 +38,7 @@ class Notifications
     public const TONES = [
         'red' => ['bg-coral/15 text-coral', 'warning'],
         'amber' => ['bg-peach/25 text-amber-600 dark:text-peach', 'bell'],
-        'cyan' => ['bg-brand/15 text-brand-dark dark:text-brand', 'truck'],
+        'cyan' => ['bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300', 'truck'],
         'purple' => ['bg-lavender/15 text-indigo dark:text-lavender', 'arrow-right'],
     ];
 

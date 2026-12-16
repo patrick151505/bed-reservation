@@ -19,7 +19,11 @@ class ProfileController extends Controller
 
     public function edit(Request $request): View
     {
-        return view('profile.edit', ['user' => $request->user()]);
+        return view('profile.edit', [
+            'user' => $request->user(),
+            // So people can spot a sign-in that wasn't them.
+            'logins' => \App\Models\LoginLog::where('user_id', $request->user()->id)->latest('created_at')->latest('id')->limit(6)->get(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

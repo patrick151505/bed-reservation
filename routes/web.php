@@ -24,11 +24,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'throttle:app'])->group(function () {
+    // ---- Every role (admin, staff, warehouse) ----
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability.index');
+    Route::get('/whats-new', \App\Http\Controllers\ChangelogController::class)->name('changelog');
     Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -37,38 +39,57 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:password')->name('profile.password');
     Route::get('/users/{user}/avatar', [ProfileController::class, 'avatar'])->name('users.avatar');
 
-    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
-    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    // ---- Admin only: users and system settings ----
+    Route::middleware('can:admin')->group(function () {
+        Route::resource('users', \App\Http\Controllers\UserController::class)->except(['show', 'destroy']);
+        Route::get('/login-logs', [\App\Http\Controllers\LoginLogController::class, 'index'])->middleware('throttle:exports')->name('login-logs.index');
+        Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
 
-    Route::resource('products', ProductController::class);
-    Route::post('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
+    // ---- Office work: admin and staff ----
+    Route::middleware('can:office')->group(function () {
+        Route::resource('products', ProductController::class);
+        Route::post('products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
 
-    Route::resource('pricing-tiers', PricingTierController::class);
-    Route::resource('addons', AddonController::class)->except('show');
-    Route::resource('warehouses', WarehouseController::class)->except('show');
+        Route::resource('pricing-tiers', PricingTierController::class);
+        Route::resource('addons', AddonController::class)->except('show');
+        Route::resource('warehouses', WarehouseController::class)->except('show');
 
-    // Quotations (JSON helpers first so they don't clash with {quotation})
-    Route::get('quotations/availability', [QuotationController::class, 'availability'])->name('quotations.availability');
-    Route::get('quotations/client-data/{client}', [QuotationController::class, 'clientData'])->name('quotations.client-data');
-    Route::resource('quotations', QuotationController::class);
-    Route::post('quotations/{quotation}/status', [QuotationController::class, 'status'])->name('quotations.status');
+        // Quotations: JSON helpers and "create" are registered before {quotation} so they don't clash with it.
+        Route::get('quotations/availability', [QuotationController::class, 'availability'])->name('quotations.availability');
+        Route::get('quotations/client-data/{client}', [QuotationController::class, 'clientData'])->name('quotations.client-data');
+        Route::resource('quotations', QuotationController::class)->except(['index', 'show']);
+        Route::post('quotations/{quotation}/status', [QuotationController::class, 'status'])->name('quotations.status');
+        Route::put('quotations/{quotation}/documents', [QuotationController::class, 'updateDocuments'])->name('quotations.documents');
+        Route::delete('quotations/{quotation}/attachments/{attachment}', [QuotationController::class, 'destroyAttachment'])->name('quotations.attachments.destroy');
+        Route::put('quotations/{quotation}/due-date', [QuotationController::class, 'updateDueDate'])->name('quotations.due-date');
+
+        Route::get('payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
+        Route::post('payments', [\App\Http\Controllers\PaymentController::class, 'store'])->name('payments.store');
+        Route::delete('payments/{payment}', [\App\Http\Controllers\PaymentController::class, 'destroy'])->name('payments.destroy');
+        Route::get('payments/{payment}/proof', [\App\Http\Controllers\PaymentController::class, 'proof'])->name('payments.proof');
+
+        Route::prefix('reports')->name('reports.')->middleware('throttle:exports')->controller(\App\Http\Controllers\ReportController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('sales', 'sales')->name('sales');
+            Route::get('collections', 'collections')->name('collections');
+            Route::get('aging', 'aging')->name('aging');
+            Route::get('utilization', 'utilization')->name('utilization');
+            Route::get('clients', 'clients')->name('clients');
+        });
+
+        Route::resource('clients', ClientController::class);
+        Route::put('clients/{client}/prices', [ClientController::class, 'updatePrices'])->name('clients.prices');
+    });
+
+    // ---- Every role: view bookings, and record dispatches / returns ----
+    Route::resource('quotations', QuotationController::class)->only(['index', 'show']);
     Route::get('quotations/{quotation}/print', [QuotationController::class, 'print'])->name('quotations.print');
-    Route::put('quotations/{quotation}/documents', [QuotationController::class, 'updateDocuments'])->name('quotations.documents');
     Route::get('quotations/{quotation}/attachments/{attachment}', [QuotationController::class, 'attachment'])->name('quotations.attachments.show');
-    Route::delete('quotations/{quotation}/attachments/{attachment}', [QuotationController::class, 'destroyAttachment'])->name('quotations.attachments.destroy');
     Route::post('quotations/{quotation}/movements', [BedMovementController::class, 'store'])->name('quotations.movements.store');
     Route::delete('quotations/{quotation}/movements/{movement}', [BedMovementController::class, 'destroy'])->name('quotations.movements.destroy');
-
-    Route::put('quotations/{quotation}/due-date', [QuotationController::class, 'updateDueDate'])->name('quotations.due-date');
-
-    Route::get('payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
-    Route::post('payments', [\App\Http\Controllers\PaymentController::class, 'store'])->name('payments.store');
-    Route::delete('payments/{payment}', [\App\Http\Controllers\PaymentController::class, 'destroy'])->name('payments.destroy');
-    Route::get('payments/{payment}/proof', [\App\Http\Controllers\PaymentController::class, 'proof'])->name('payments.proof');
-
-    Route::resource('clients', ClientController::class);
-    Route::put('clients/{client}/prices', [ClientController::class, 'updatePrices'])->name('clients.prices');
 });

@@ -191,7 +191,8 @@ document.querySelectorAll('[data-availability]').forEach((root) => {
                     </li>`).join('')
                 : '<li class="rounded-xl bg-surface px-4 py-6 text-center text-sm text-muted">No bookings or open quotes on this day. All beds are free.</li>';
 
-            panel.querySelector('[data-day-quote]').href = `${createUrl}?start=${d.date}&end=${d.date}`;
+            const quoteLink = panel.querySelector('[data-day-quote]');
+            if (quoteLink) quoteLink.href = `${createUrl}?start=${d.date}&end=${d.date}`;
             panel.classList.remove('hidden');
             panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }));
@@ -344,4 +345,94 @@ document.querySelectorAll('[data-payment-form]').forEach((form) => {
     select?.addEventListener('change', sync);
     full?.addEventListener('click', () => { amount.value = balance(); amount.focus(); });
     if (select) sync();
+});
+
+// Stop double submits (e.g. a payment saved twice by a double-click): once a POST form is really
+// submitting, its buttons are disabled. Runs after inline "return confirm()" handlers, so a
+// cancelled confirm leaves the form usable. The server still validates everything.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method?.toLowerCase() !== 'post' || form.target === '_blank') return;
+    if (form.dataset.submitting) { event.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    // Disable after the browser has read the clicked button's name/value.
+    setTimeout(() => form.querySelectorAll('button[type=submit], button:not([type]), input[type=submit]').forEach((b) => {
+        b.disabled = true;
+        b.classList.add('opacity-60', 'cursor-wait');
+    }), 0);
+    // If the page is restored from the back/forward cache, allow submitting again.
+    window.addEventListener('pageshow', () => {
+        delete form.dataset.submitting;
+        form.querySelectorAll('button, input[type=submit]').forEach((b) => { b.disabled = false; b.classList.remove('opacity-60', 'cursor-wait'); });
+    }, { once: true });
+});
+
+// Report filters: picking a preset submits at once; typing a custom date switches the preset to "Custom".
+document.querySelectorAll('[data-report-filters]').forEach((form) => {
+    const preset = form.querySelector('[name="range"]');
+    const dates = form.querySelectorAll('input[type="date"]');
+    preset?.addEventListener('change', () => {
+        if (preset.value === 'custom') {
+            dates[0]?.focus();
+            return;
+        }
+        dates.forEach((input) => { input.value = ''; input.disabled = true; });
+        form.requestSubmit();
+    });
+    dates.forEach((input) => input.addEventListener('change', () => { if (preset) preset.value = 'custom'; }));
+    form.querySelectorAll('select[data-auto-submit]').forEach((s) => s.addEventListener('change', () => form.requestSubmit()));
+});
+document.querySelectorAll('[data-print]').forEach((btn) => btn.addEventListener('click', () => window.print()));
+
+// "New" marks on What's New until this browser has opened the notes for the current version.
+(() => {
+    const version = document.body.dataset.appVersion;
+    if (!version) return;
+    if (document.querySelector('[data-changelog]')) localStorage.setItem('seenVersion', version);
+    if (localStorage.getItem('seenVersion') !== version) {
+        document.querySelectorAll('[data-new-version-dot]').forEach((dot) => dot.classList.remove('hidden'));
+    }
+})();
+
+// Users: "Generate password" fills both fields with a strong random password and shows it once to copy.
+document.querySelectorAll('[data-generate-password]').forEach((btn) => btn.addEventListener('click', () => {
+    const form = btn.closest('form');
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const bytes = crypto.getRandomValues(new Uint32Array(12));
+    let pass = Array.from(bytes, (n) => chars[n % chars.length]).join('');
+    if (!/\d/.test(pass)) pass = pass.slice(0, -1) + (bytes[0] % 8 + 2);
+    if (!/[a-z]/i.test(pass)) pass = 'k' + pass.slice(1);
+    form.querySelectorAll('[data-password-field]').forEach((input) => { input.value = pass; });
+    form.querySelector('[data-generated-value]').textContent = pass;
+    form.querySelector('[data-generated-note]').classList.remove('hidden');
+}));
+
+// Phone tables: copy each column's header text onto its cells (shown as a label when rows stack)
+const labelTable = (table) => {
+    const names = [];
+    table.querySelectorAll(':scope > thead > tr:first-child > th').forEach((th) => {
+        const name = th.textContent.replace(/\s+/g, ' ').trim();
+        for (let i = 0; i < (th.colSpan || 1); i++) names.push(name);
+    });
+    if (!names.length) return;
+    table.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr').forEach((tr) => {
+        let col = 0;
+        [...tr.children].forEach((td) => {
+            const name = (td.colSpan || 1) === 1 ? names[col] : '';
+            if (name && !td.hasAttribute('data-label')) td.setAttribute('data-label', name);
+            col += td.colSpan || 1;
+        });
+    });
+};
+document.querySelectorAll('table.table:not(.table-scroll)').forEach((table) => {
+    labelTable(table);
+    new MutationObserver(() => labelTable(table)).observe(table, { childList: true, subtree: true });
+});
+
+// Scrolling tab bars: bring the current tab into view on phones
+document.querySelectorAll('.scroll-tabs').forEach((bar) => {
+    const current = bar.querySelector('[aria-current="page"]');
+    if (current && bar.scrollWidth > bar.clientWidth) {
+        bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+    }
 });

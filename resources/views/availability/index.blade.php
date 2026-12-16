@@ -27,7 +27,7 @@
 <x-layouts.app title="Availability" breadcrumb="Availability">
     <x-page-header title="Availability" subtitle="Free beds per day. A booking holds beds from its start date until the end date plus the product's buffer days.">
         <x-slot:actions>
-            <a href="{{ route('quotations.create') }}" class="btn-primary">+ New Quotation</a>
+            @can('office')<a href="{{ route('quotations.create') }}" class="btn-primary">+ New Quotation</a>@endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -108,9 +108,11 @@
                     {{ $checkStart->format('M j') }} – {{ $checkEnd->format('M j, Y') }} ·
                     {{ $checkStart->diffInDays($checkEnd) + 1 }} {{ Str::plural('day', $checkStart->diffInDays($checkEnd) + 1) }}
                 </p>
+                @can('office')
                 <a href="{{ route('quotations.create', ['start' => $checkStart->toDateString(), 'end' => $checkEnd->toDateString()]) }}" class="btn-secondary py-2.5">
                     Create quotation for these dates <x-icon name="arrow-right" class="size-4" />
                 </a>
+                @endcan
             </div>
         @endif
     </section>
@@ -173,7 +175,7 @@
                             @php $product = $row['product']; @endphp
                             <tr>
                                 <td class="sticky left-0 z-10 border-b border-line bg-surface px-4 py-3">
-                                    <a href="{{ route('products.show', $product) }}" class="font-medium hover:text-brand-dark">{{ $product->name }}</a>
+                                    @can('office')<a href="{{ route('products.show', $product) }}" class="font-medium hover:text-brand-dark">{{ $product->name }}</a>@else<span class="font-medium">{{ $product->name }}</span>@endcan
                                     <p class="text-xs text-muted">
                                         {{ number_format($row['rentable']) }} rentable
                                         @if ($row['min_free'] < $row['rentable'])
@@ -231,7 +233,7 @@
                         <div class="mt-2 flex flex-wrap gap-2 text-xs" data-day-stats></div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <a href="#" data-day-quote class="btn-secondary px-3 py-2 text-xs">+ Quotation from this day</a>
+                        @can('office')<a href="#" data-day-quote class="btn-secondary px-3 py-2 text-xs">+ Quotation from this day</a>@endcan
                         <button type="button" data-day-close class="px-2 text-xl leading-none text-muted hover:text-ink" aria-label="Close">&times;</button>
                     </div>
                 </div>
@@ -239,7 +241,7 @@
             </div>
 
             <script type="application/json" data-availability-entries>@json((object) $calendar['entries'])</script>
-            <script type="application/json" data-availability-config>@json(['createUrl' => route('quotations.create')])</script>
+            <script type="application/json" data-availability-config>@json(['createUrl' => auth()->user()->can('office') ? route('quotations.create') : null])</script>
         @endif
     </section>
 </x-layouts.app>

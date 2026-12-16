@@ -8,7 +8,7 @@
                     <button class="btn-secondary">Mark all read</button>
                 </form>
             @endif
-            <a href="{{ route('settings.edit') }}" class="btn-secondary"><x-icon name="cog" class="size-4" /> Settings</a>
+            @can('admin')<a href="{{ route('settings.edit') }}" class="btn-secondary"><x-icon name="cog" class="size-4" /> Settings</a>@endcan
         </x-slot:actions>
     </x-page-header>
 

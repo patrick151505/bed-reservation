@@ -14,7 +14,7 @@
     <a href="{{ $url }}?download=1" class="rounded-lg p-1.5 text-muted hover:bg-panel hover:text-ink" title="Download">
         <x-icon name="download" class="size-4" />
     </a>
-    @if ($quotation->status === 'accepted')
+    @if ($quotation->status === 'accepted' && auth()->user()->can('office'))
         <form method="POST" action="{{ route('quotations.attachments.destroy', [$quotation, $file]) }}"
               onsubmit="return confirm('Delete {{ addslashes($file->original_name) }}?')">
             @csrf

@@ -41,6 +41,20 @@ class Pagination
         return self::make($items, $total, $perPage, $page, $pageName);
     }
 
+    /**
+     * Paginate grouped/aggregate rows (e.g. totals per client). $total is the number of groups,
+     * counted separately so the grouped query only runs for the one page shown.
+     */
+    public static function grouped(\Illuminate\Database\Query\Builder $query, int $total, ?int $perPage = null, string $pageName = 'page'): LengthAwarePaginator
+    {
+        $perPage ??= self::perPage();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, (int) request()->input($pageName, 1)), $lastPage);
+        $items = $total === 0 ? collect() : (clone $query)->forPage($page, $perPage)->get();
+
+        return self::make($items, $total, $perPage, $page, $pageName);
+    }
+
     /** Paginate a list that is already in memory (e.g. computed notifications). */
     public static function collection(Collection $items, ?int $perPage = null, string $pageName = 'page'): LengthAwarePaginator
     {

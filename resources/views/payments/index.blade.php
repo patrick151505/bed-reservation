@@ -2,16 +2,16 @@
     <x-page-header title="Balances & Payments" subtitle="What clients still owe on accepted bookings, and the payments received" />
 
     {{-- Totals for everything matching the search --}}
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         @foreach ([
             ['Outstanding', money($totals->outstanding), number_format((int) $totals->open_count).' open '.\Illuminate\Support\Str::plural('booking', (int) $totals->open_count), 'text-ink', 'outstanding'],
             ['Overdue', money($totals->overdue), number_format((int) $totals->overdue_count).' past the due date', (float) $totals->overdue > 0 ? 'text-coral' : 'text-muted', 'overdue'],
             ['Not yet due', money(max(0, $totals->outstanding - $totals->overdue)), 'Within the credit term', 'text-ink', 'outstanding'],
             ['Collected this month', money($totals->collected_month), now()->format('F Y'), 'text-emerald-600 dark:text-emerald-300', 'payments'],
         ] as [$label, $value, $hint, $tone, $link])
-            <a href="{{ route('payments.index', array_filter(['tab' => $link, 'search' => $search])) }}" class="card block p-5 transition hover:-translate-y-0.5">
+            <a href="{{ route('payments.index', array_filter(['tab' => $link, 'search' => $search])) }}" class="card block !p-4 transition hover:-translate-y-0.5 sm:!p-5">
                 <p class="text-xs uppercase tracking-wide text-muted">{{ $label }}</p>
-                <p class="mt-1 text-2xl font-semibold {{ $tone }}">{{ $value }}</p>
+                <p class="mt-1 text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl {{ $tone }}">{{ $value }}</p>
                 <p class="mt-0.5 text-xs text-muted">{{ $hint }}</p>
             </a>
         @endforeach
@@ -19,20 +19,21 @@
 
     <div class="card">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <nav class="flex flex-wrap gap-1 rounded-xl bg-panel p-1 text-sm">
+            <nav class="scroll-tabs max-w-full gap-1 rounded-xl bg-panel p-1 text-sm">
                 @foreach (['outstanding' => 'Outstanding', 'overdue' => 'Overdue', 'paid' => 'Fully paid', 'payments' => 'Payments received'] as $key => $label)
                     <a href="{{ route('payments.index', array_filter(['tab' => $key, 'search' => $search])) }}"
+                       aria-current="{{ $tab === $key ? 'page' : 'false' }}"
                        @class(['rounded-lg px-4 py-2 font-medium transition',
                                'bg-surface text-ink shadow-sm' => $tab === $key, 'text-muted hover:text-ink' => $tab !== $key])>{{ $label }}</a>
                 @endforeach
             </nav>
 
-            <form method="GET" class="flex items-center gap-3">
+            <form method="GET" class="flex w-full items-center gap-3 sm:w-auto">
                 <input type="hidden" name="tab" value="{{ $tab }}">
-                <div class="relative">
+                <div class="relative min-w-0 flex-1 sm:flex-none">
                     <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
                     <input type="search" name="search" value="{{ $search }}" placeholder="Search client…"
-                           class="w-64 rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15">
+                           class="w-full sm:w-64 rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15">
                 </div>
                 @if ($search !== '')
                     <a href="{{ route('payments.index', ['tab' => $tab]) }}" class="text-sm text-muted hover:text-ink">Clear</a>

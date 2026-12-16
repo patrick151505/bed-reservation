@@ -6,7 +6,7 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-/* Soft pastel admin theme (lavender / cyan / coral / indigo / peach) */
+/* IKF theme: brand red (from the IKF logo) with soft pastel accents */
 @theme {
     --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
 
@@ -17,20 +17,20 @@
     --color-line: #eceef5;
     --color-surface: #ffffff;      /* cards, sidebar, inputs on focus */
 
-    --color-primary: #6a4fd8;      /* logo purple */
-    --color-primary-dark: #5a3fc6;
-    --color-primary-deep: #1f1a3d; /* dark brand panel */
-    --color-accent: #4e9bf0;       /* logo blue slash */
+    --color-primary: #e3262b;      /* IKF logo red */
+    --color-primary-dark: #b81d22;
+    --color-primary-deep: #3b1113; /* dark brand panel */
+    --color-accent: #f12924;       /* bright logo red */
 
-    --color-brand: #4fd1e8;       /* cyan – active nav, primary buttons */
-    --color-brand-dark: #2bbad3;
+    --color-brand: #e3262b;       /* IKF red – active nav, primary buttons */
+    --color-brand-dark: #b81d22;  /* links / text on white (readable contrast) */
     --color-lavender: #8b8ff7;
     --color-coral: #ff7b8a;
     --color-indigo: #5b5fd6;
     --color-peach: #ffc56e;
 
     --shadow-soft: 0 10px 30px -12px rgb(91 95 214 / 0.18);
-    --shadow-glow-brand: 0 8px 20px -6px rgb(79 209 232 / 0.6);
+    --shadow-glow-brand: 0 8px 20px -6px rgb(227 38 43 / 0.45);
 }
 
 /* Dark mode: toggled by the .dark class on <html> (sun/moon button in the top bar) */
@@ -44,6 +44,8 @@ html.dark {
     --color-muted: #8b8ea8;
     --color-line: #2c2f42;
     --shadow-soft: 0 10px 30px -12px rgb(0 0 0 / 0.55);
+    --color-brand: #ef4449;       /* a little lighter so red text stays readable on dark */
+    --color-brand-dark: #ff6b6f;
     color-scheme: dark; /* native date pickers, scrollbars, selects */
 }
 
@@ -67,7 +69,7 @@ html.dark {
 .ts-wrapper.focus .ts-control {
     border-color: var(--color-brand);
     background: var(--color-surface);
-    box-shadow: 0 0 0 4px rgb(79 209 232 / 0.15);
+    box-shadow: 0 0 0 4px rgb(227 38 43 / 0.15);
 }
 .ts-wrapper .ts-control input {
     color: var(--color-ink);
@@ -97,11 +99,11 @@ html.dark {
     padding: 0.6rem 1rem;
 }
 .ts-dropdown .active {
-    background: rgb(79 209 232 / 0.12);
+    background: rgb(227 38 43 / 0.12);
     color: var(--color-ink);
 }
 .ts-dropdown .option .highlight {
-    background: rgb(79 209 232 / 0.35);
+    background: rgb(227 38 43 / 0.35);
     border-radius: 3px;
 }
 .ts-dropdown .no-results {
@@ -137,7 +139,7 @@ html.layout-full [data-sidebar] {
 
 @layer components {
     .card {
-        @apply rounded-2xl bg-surface p-6 shadow-[var(--shadow-soft)];
+        @apply rounded-2xl bg-surface p-4 sm:p-6 shadow-[var(--shadow-soft)];
     }
 
     .btn-primary {
@@ -221,4 +223,181 @@ html.dark {
     font-size: 0.75rem;
     line-height: 1.4;
     box-shadow: var(--shadow-soft);
+}
+
+/* ---- Printing (reports): just the content, light colours, no app chrome ---- */
+.print-only { display: none; }
+@media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    html.dark {
+        --color-canvas: #ffffff; --color-panel: #ffffff; --color-surface: #ffffff;
+        --color-ink: #2b2d42; --color-muted: #6b6e8a; --color-line: #dfe1ea;
+        --color-brand: #e3262b; --color-brand-dark: #b81d22; --viz-series: #5b5fd6;
+    }
+    body, [data-main] { background: #fff !important; }
+    [data-sidebar], [data-sidebar-backdrop], [data-main] > header, [data-main] > footer, .no-print, [data-modal] { display: none !important; }
+    [data-shell] { display: block !important; max-width: none !important; padding: 0 !important; }
+    [data-main] { box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; min-height: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid var(--color-line); break-inside: avoid; }
+    .table tbody tr td { background: transparent !important; }
+    .print-only { display: block !important; }
+    details:not([open]) { display: none !important; }
+    a { text-decoration: none !important; color: inherit !important; }
+    .overflow-x-auto { overflow: visible !important; }
+    .table { font-size: 11px; }
+    .table thead th, .table tbody td, .table tfoot td { padding: 6px 8px !important; }
+    .table thead { display: table-header-group; } /* repeat column titles on every page */
+    .table tr { break-inside: avoid; }
+}
+
+/* ---------- Phone & tablet ---------- */
+
+/* Grid children may shrink below their content, so wide cards never push the page sideways */
+[data-main] .grid > * {
+    min-width: 0;
+}
+
+/*
+ * Phones and tablets: data tables become a stack of cards. Each cell shows its column name
+ * (data-label, filled in by app.js from the header). Opt out with .table-scroll.
+ */
+@media screen and (max-width: 1023px) {
+    .table:not(.table-scroll),
+    .table:not(.table-scroll) > tbody,
+    .table:not(.table-scroll) > tfoot {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+    .table:not(.table-scroll) > thead {
+        display: none;
+    }
+    .table:not(.table-scroll) > tbody > tr,
+    .table:not(.table-scroll) > tfoot > tr {
+        display: block;
+        margin-bottom: 0.625rem;
+        border: 1px solid var(--color-line);
+        border-radius: 1rem;
+        background: var(--color-panel);
+        padding: 0.5rem 1rem;
+    }
+    .table:not(.table-scroll) > tfoot > tr {
+        background: var(--color-surface);
+        border-style: dashed;
+    }
+    .table:not(.table-scroll) > tbody > tr > td,
+    .table:not(.table-scroll) > tfoot > tr > td {
+        display: block;
+        position: relative;
+        min-height: 1.75rem;
+        padding: 0.4rem 0 0.4rem 40%;
+        background: transparent;
+        border-radius: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .table:not(.table-scroll) > tbody > tr > td::before,
+    .table:not(.table-scroll) > tfoot > tr > td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        top: 0.55rem;
+        width: calc(40% - 0.75rem);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: var(--color-muted);
+    }
+    /* Cells without a column name (actions, totals, empty-state rows) use the full width */
+    .table:not(.table-scroll) > tbody > tr > td:not([data-label]),
+    .table:not(.table-scroll) > tfoot > tr > td:not([data-label]),
+    .table:not(.table-scroll) > tbody > tr > td[colspan] {
+        padding-left: 0;
+    }
+    .table:not(.table-scroll) > tbody > tr > td:not([data-label])::before,
+    .table:not(.table-scroll) > tbody > tr > td[colspan]::before {
+        display: none;
+    }
+    .table:not(.table-scroll) > tbody > tr > td[colspan] {
+        text-align: center;
+    }
+    /* The first cell is the card title */
+    .table:not(.table-scroll) > tbody > tr > td:first-child:not([colspan]) {
+        padding-left: 0;
+        padding-bottom: 0.6rem;
+        margin-bottom: 0.25rem;
+        border-bottom: 1px solid var(--color-line);
+    }
+    .table:not(.table-scroll) > tfoot > tr > td:first-child {
+        padding-left: 0;
+        font-weight: 600;
+    }
+    .table:not(.table-scroll) > tbody > tr > td:first-child::before,
+    .table:not(.table-scroll) > tfoot > tr > td:first-child::before {
+        display: none;
+    }
+    .table:not(.table-scroll) > tbody > tr > td:empty,
+    .table:not(.table-scroll) > tfoot > tr > td:empty,
+    .table:not(.table-scroll) td.hidden {
+        display: none;
+    }
+    /* Inputs in editable tables fill the value column */
+    .table:not(.table-scroll) td .input {
+        width: 100%;
+    }
+}
+
+/* Tablets: the cards sit two per row */
+@media screen and (min-width: 640px) and (max-width: 1023px) {
+    .table:not(.table-scroll) > tbody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        align-items: start;
+    }
+    .table:not(.table-scroll) > tbody > tr {
+        margin-bottom: 0;
+    }
+    .table:not(.table-scroll) > tbody > tr:has(> td[colspan]) {
+        grid-column: 1 / -1;
+    }
+    .table:not(.table-scroll) > tfoot {
+        margin-top: 0.75rem;
+    }
+}
+
+/* Phones: controls in a filter bar (a wrapping GET form) each take a full row */
+@media (max-width: 639px) {
+    form.flex-wrap > label,
+    form.flex-wrap > div.relative,
+    form.flex-wrap > select {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+}
+
+/* Tabs that would wrap scroll sideways instead */
+.scroll-tabs {
+    position: relative;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+.scroll-tabs::-webkit-scrollbar {
+    display: none;
+}
+.scroll-tabs > * {
+    flex-shrink: 0;
+}
+
+/* Tablets and up: codes (quote numbers, SKUs, IPs) never break mid-word; a wide table scrolls instead */
+@media (min-width: 1024px) {
+    .table td .font-mono,
+    .table td.font-mono {
+        white-space: nowrap;
+    }
 }

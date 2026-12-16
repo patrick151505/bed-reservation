@@ -54,7 +54,7 @@
         @endif
 
         <div class="flex items-center justify-between gap-3 border-t border-line px-6 py-4">
-            <a href="{{ route('settings.edit') }}" class="text-xs text-muted hover:text-ink">Notification settings</a>
+            @can('admin')<a href="{{ route('settings.edit') }}" class="text-xs text-muted hover:text-ink">Notification settings</a>@endcan
             <div class="flex gap-2">
                 @if ($popupItems->isNotEmpty())
                     <a href="{{ route('notifications.index') }}" class="btn-secondary px-4 py-2 text-sm">View all</a>

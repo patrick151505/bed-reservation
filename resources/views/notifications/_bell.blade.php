@@ -44,7 +44,7 @@
 
         <div class="flex items-center justify-between border-t border-line px-4 py-2.5 text-xs">
             <a href="{{ route('notifications.index') }}" class="font-medium text-brand-dark hover:underline">View all{{ $noteList->count() > 8 ? ' ('.$noteList->count().')' : '' }}</a>
-            <a href="{{ route('settings.edit') }}" class="text-muted hover:text-ink">Settings</a>
+            @can('admin')<a href="{{ route('settings.edit') }}" class="text-muted hover:text-ink">Settings</a>@endcan
         </div>
     </div>
 </details>

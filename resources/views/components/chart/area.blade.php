@@ -22,7 +22,9 @@
     @if ($n === 0)
         <p class="rounded-xl bg-panel py-12 text-center text-sm text-muted">Add products to see capacity.</p>
     @else
-        <svg viewBox="0 0 {{ $W }} {{ $H }}" class="h-auto w-full overflow-visible" role="img" aria-label="{{ $title }}">
+        {{-- Phones: keep the chart readable and let it scroll sideways --}}
+        <div class="-mx-1 overflow-x-auto px-1 pt-1">
+        <svg viewBox="0 0 {{ $W }} {{ $H }}" class="h-auto w-full overflow-visible max-sm:min-w-[600px]" role="img" aria-label="{{ $title }}">
             @foreach ([0, 0.25, 0.5, 0.75, 1] as $f)
                 @php $gy = $T + $plotH - $f * $plotH; @endphp
                 <line x1="{{ $L }}" x2="{{ $W - $R }}" y1="{{ $gy }}" y2="{{ $gy }}" stroke="var(--color-line)" stroke-width="1" />
@@ -60,6 +62,7 @@
                       data-tip="{{ $d['full'] }}|{{ number_format($d['value']) }} booked · {{ $free < 0 ? 'over by '.number_format(-$free) : number_format($free).' free' }}{{ $d['pending'] ? '|'.number_format($d['pending']).' more in open quotes' : '' }}" />
             @endforeach
         </svg>
+        </div>
 
         <details class="mt-2 text-xs text-muted">
             <summary class="cursor-pointer select-none hover:text-ink">View as table</summary>

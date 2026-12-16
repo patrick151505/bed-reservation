@@ -51,9 +51,46 @@ class User extends Authenticatable
         ];
     }
 
+    /** Roles and what each may do. label, badge colour, description. */
+    public const ROLES = [
+        'admin' => ['Admin', 'red', 'Everything, including users and system settings.'],
+        'staff' => ['Staff', 'cyan', 'Office work: quotations, clients, payments, pricing, products and reports. No users or settings.'],
+        'warehouse' => ['Warehouse', 'amber', 'Dashboard, availability, bed locations, view bookings, and record dispatches and returns.'],
+    ];
+
+    /** Roles that do office work (quotations, clients, money, reports). */
+    public const OFFICE_ROLES = ['admin', 'staff'];
+
+    // Column default is 'admin'; a model created in code may not have the default loaded yet.
+    public function roleKey(): string
+    {
+        return $this->role ?? 'admin';
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->roleKey() === 'admin';
+    }
+
+    public function isOffice(): bool
+    {
+        return in_array($this->roleKey(), self::OFFICE_ROLES, true);
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLES[$this->roleKey()][0] ?? ucfirst($this->roleKey());
+    }
+
+    public function roleColor(): string
+    {
+        return self::ROLES[$this->roleKey()][1] ?? 'gray';
+    }
+
+    /** Active admins other than this user: the last one can't be demoted or deactivated. */
+    public static function otherActiveAdmins(?int $exceptId): int
+    {
+        return static::where('role', 'admin')->where('is_active', true)->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))->count();
     }
 
     /** Two-letter initials for the avatar bubble. */

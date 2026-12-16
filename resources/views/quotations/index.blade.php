@@ -11,36 +11,36 @@
             default => count($statuses).' statuses',
         };
         $hasFilters = $statuses || $from || request('search');
-        $dropdown = 'absolute left-0 z-30 mt-2 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]';
+        $dropdown = 'absolute inset-x-0 z-30 sm:right-auto mt-2 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-soft)]';
         $trigger = 'flex cursor-pointer list-none items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm transition hover:border-brand [&::-webkit-details-marker]:hidden';
     @endphp
 
     <x-page-header title="Quotations" subtitle="Create quotes, send them, and accept to book the beds">
         <x-slot:actions>
-            <a href="{{ route('quotations.create') }}" class="btn-primary">+ New Quotation</a>
+            @can('office')<a href="{{ route('quotations.create') }}" class="btn-primary">+ New Quotation</a>@endcan
         </x-slot:actions>
     </x-page-header>
 
     <div class="card">
         {{-- Filters --}}
-        <form method="GET" data-filter-form class="mb-5 flex flex-wrap items-center gap-3">
+        <form method="GET" data-filter-form class="relative mb-5 flex flex-wrap items-center gap-3">
             {{-- Search --}}
             <div class="relative">
                 <svg class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                 </svg>
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Search quote no., client, P.O. or S.O.…"
-                       class="w-64 rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
+                       class="w-full sm:w-64 rounded-xl border border-line bg-surface py-2.5 pl-10 pr-4 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15">
             </div>
 
             {{-- Status: dropdown with checkboxes --}}
-            <details class="relative">
+            <details class="sm:relative">
                 <summary class="{{ $trigger }} {{ $statuses ? 'border-brand text-brand-dark' : '' }}">
                     <x-icon name="clipboard" class="size-4" />
                     <span>{{ $statusText }}</span>
                     <svg class="size-4 text-muted" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </summary>
-                <div class="{{ $dropdown }} w-64">
+                <div class="{{ $dropdown }} sm:w-64">
                     <p class="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Status</p>
                     <div class="space-y-1">
                         @foreach ($statusOptions as $key => $option)
@@ -59,13 +59,13 @@
             </details>
 
             {{-- Date: presets + custom range --}}
-            <details class="relative">
+            <details class="sm:relative">
                 <summary class="{{ $trigger }} {{ $from ? 'border-brand text-brand-dark' : '' }}">
                     <x-icon name="calendar" class="size-4" />
                     <span>{{ $from ? ($dateField === 'rental' ? 'Rental: ' : 'Created: ').$dateLabel : 'All time' }}</span>
                     <svg class="size-4 text-muted" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
                 </summary>
-                <div class="{{ $dropdown }} w-72">
+                <div class="{{ $dropdown }} sm:w-72">
                     <p class="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Filter by</p>
                     <div class="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-panel p-1 text-sm">
                         @foreach (['created' => 'Created date', 'rental' => 'Rental dates'] as $value => $label)
@@ -141,7 +141,7 @@
                     @forelse ($quotations as $q)
                         <tr>
                             <td><a href="{{ route('quotations.show', $q) }}" class="font-mono text-sm font-medium hover:text-brand-dark">{{ $q->quote_no }}</a>
-                                @if ($q->po_number)<p class="text-xs text-muted">P.O. {{ $q->po_number }} · S.O. {{ $q->so_number }}</p>@endif
+                                @if ($q->po_number)<p class="whitespace-nowrap text-xs text-muted">P.O. {{ $q->po_number }} · S.O. {{ $q->so_number }}</p>@endif
                             </td>
                             <td>{{ $q->client->name }}</td>
                             <td class="whitespace-nowrap">
@@ -158,7 +158,7 @@
                                        class="inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand-dark transition hover:bg-brand hover:text-white dark:text-brand dark:hover:text-white">
                                         <x-icon name="eye" class="size-4" /> View
                                     </a>
-                                    @if ($q->isEditable())
+                                    @if ($q->isEditable() && auth()->user()->can('office'))
                                         <a href="{{ route('quotations.edit', $q) }}" title="Edit"
                                            class="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-lavender/15 hover:text-indigo dark:hover:text-lavender">
                                             <x-icon name="pencil" class="size-4" />
@@ -177,7 +177,7 @@
                                 @if ($hasFilters)
                                     No quotations match these filters. <a href="{{ route('quotations.index') }}" class="font-medium text-brand-dark">Clear filters</a>.
                                 @else
-                                    No quotations yet. <a href="{{ route('quotations.create') }}" class="font-medium text-brand-dark">Create one</a>.
+                                    No quotations yet. @can('office')<a href="{{ route('quotations.create') }}" class="font-medium text-brand-dark">Create one</a>.@endcan
                                 @endif
                             </td>
                         </tr>

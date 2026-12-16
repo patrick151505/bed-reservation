@@ -18,7 +18,7 @@
                     @endforeach
                 </select>
             </form>
-            <a href="{{ route('warehouses.index') }}" class="btn-secondary">Warehouses</a>
+            @can('office')<a href="{{ route('warehouses.index') }}" class="btn-secondary">Warehouses</a>@endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -173,7 +173,7 @@
                             <div class="flex min-w-0 items-center gap-3">
                                 <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/15 text-brand-dark dark:text-brand"><x-icon name="building" class="size-5" /></span>
                                 <div class="min-w-0">
-                                    <a href="{{ route('clients.show', $hotel['client']) }}" class="font-semibold hover:text-brand-dark">{{ $hotel['client']->name }}</a>
+                                    @can('office')<a href="{{ route('clients.show', $hotel['client']) }}" class="font-semibold hover:text-brand-dark">{{ $hotel['client']->name }}</a>@else<span class="font-semibold">{{ $hotel['client']->name }}</span>@endcan
                                     <p class="text-xs text-muted">
                                         {{ $hotel['bookings']->count() }} {{ Str::plural('booking', $hotel['bookings']->count()) }}
                                         @if ($hotel['since']) · first bed arrived {{ $hotel['since']->format('M j, Y') }} @endif

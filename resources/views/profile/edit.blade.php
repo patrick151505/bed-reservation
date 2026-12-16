@@ -64,5 +64,8 @@
 
             <button class="btn-primary">Change Password</button>
         </form>
+
+        @include('login-logs._recent', ['title' => 'Your recent sign-ins', 'logins' => $logins])
     </div>
+    <p class="mt-4 text-xs text-muted">See a sign-in that wasn't you? Change your password now and tell an admin.</p>
 </x-layouts.app>

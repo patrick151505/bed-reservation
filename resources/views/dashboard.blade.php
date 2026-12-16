@@ -19,11 +19,19 @@
         ['Lost this year', number_format($kpi['lost_year']), 'Beds not returned by clients', 'bed', 'bg-lavender/15 text-indigo dark:text-lavender', route('locations.index')],
     ];
     $peakDay = collect($capacityChart['days'])->sortByDesc('value')->first();
+
+    // Warehouse users don't see money: no revenue, win rate, receivables or pipeline value.
+    $office = auth()->user()->can('office');
+    if (! $office) {
+        $cards = [$cards[1], $cards[2]];
+        $tiles = array_values(array_filter($tiles, fn ($t) => ! in_array($t[0], ['Receivables', 'Overdue payments', 'Open pipeline'], true)));
+        $tiles = array_map(fn ($t) => $t[0] === 'In repair' ? array_replace($t, [5 => route('locations.index')]) : $t, $tiles);
+    }
 @endphp
 
 <x-layouts.app title="Dashboard" breadcrumb="Overview">
     {{-- Headline KPIs --}}
-    <section class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section @class(['grid gap-5 sm:grid-cols-2', 'xl:grid-cols-4' => $office])>
         @foreach ($cards as $stat)
             <div class="{{ $stat['bg'] }} flex items-start gap-4 rounded-2xl p-5 text-white shadow-[var(--shadow-soft)]">
                 <div class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/20">
@@ -58,6 +66,7 @@
 
     {{-- Revenue + needs attention --}}
     <section class="mt-6 grid gap-6 xl:grid-cols-3">
+        @if ($office)
         <div class="card xl:col-span-2">
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
                 <div>
@@ -69,8 +78,9 @@
             <x-chart.bars :data="collect($revenueChart)->map(fn ($m) => $m + ['note' => $m['count'].' '.Str::plural('booking', $m['count'])])->all()"
                           format="money" title="Booked revenue per month, last 12 months" />
         </div>
+        @endif
 
-        <div class="card flex flex-col">
+        <div @class(['card flex flex-col', 'xl:col-span-3' => ! $office])>
             <div class="mb-4 flex items-center justify-between">
                 <h2 class="font-semibold">Needs Attention</h2>
                 <a href="{{ route('notifications.index') }}" class="text-sm font-medium text-brand-dark hover:underline">View all</a>
@@ -102,7 +112,7 @@
 
     {{-- Capacity + top clients --}}
     <section class="mt-6 grid gap-6 xl:grid-cols-3">
-        <div class="card xl:col-span-2">
+        <div @class(['card', 'xl:col-span-2' => $office, 'xl:col-span-3' => ! $office])>
             <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
                 <div>
                     <h2 class="font-semibold">Beds Booked · Next 30 Days</h2>
@@ -119,17 +129,19 @@
             @endif
         </div>
 
+        @if ($office)
         <div class="card">
             <h2 class="font-semibold">Top Clients</h2>
             <p class="mb-4 text-xs text-muted">Booked revenue, last 12 months</p>
             <x-chart.hbars :data="collect($topClients)->map(fn ($c) => $c + ['note' => $c['count'].' '.Str::plural('booking', $c['count'])])->all()"
                            format="money" empty="No bookings yet." />
         </div>
+        @endif
     </section>
 
     {{-- Schedule --}}
     <section class="card mt-6">
-        <div class="mb-4 flex items-center justify-between">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-semibold">Dispatch &amp; Return Schedule · next 7 days</h2>
             <a href="{{ route('locations.index') }}" class="text-sm font-medium text-brand-dark hover:underline">Bed locations →</a>
         </div>
@@ -138,16 +150,18 @@
         @else
             <div class="grid gap-2 lg:grid-cols-2">
                 @foreach ($schedule as $row)
-                    <a href="{{ route('quotations.show', $row['quotation']) }}" class="flex items-center gap-4 rounded-xl bg-panel px-4 py-3 transition hover:bg-brand/5">
-                        <div class="w-12 text-center">
+                    <a href="{{ route('quotations.show', $row['quotation']) }}" class="flex items-center gap-3 rounded-xl bg-panel px-3 py-3 transition hover:bg-brand/5 sm:gap-4 sm:px-4">
+                        <div class="w-10 shrink-0 text-center sm:w-12">
                             <p class="text-[11px] uppercase text-muted">{{ $row['date']->format('M') }}</p>
                             <p class="text-xl font-semibold leading-none">{{ $row['date']->format('d') }}</p>
                         </div>
-                        <x-badge :color="$row['type'] === 'Dispatch' ? 'cyan' : 'purple'">{{ $row['type'] }}</x-badge>
-                        @if ($row['late'])<x-badge color="red">Late</x-badge>@elseif ($row['date']->isToday())<x-badge color="amber">Today</x-badge>@endif
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium">{{ $row['quotation']->client->name }}</p>
-                            <p class="truncate text-xs text-muted">{{ $row['quotation']->quote_no }} · {{ $row['quotation']->delivery_address ?: 'No address' }}</p>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <x-badge :color="$row['type'] === 'Dispatch' ? 'cyan' : 'purple'">{{ $row['type'] }}</x-badge>
+                                @if ($row['late'])<x-badge color="red">Late</x-badge>@elseif ($row['date']->isToday())<x-badge color="amber">Today</x-badge>@endif
+                                <p class="min-w-0 truncate text-sm font-medium">{{ $row['quotation']->client->name }}</p>
+                            </div>
+                            <p class="mt-0.5 truncate text-xs text-muted">{{ $row['quotation']->quote_no }} · {{ $row['quotation']->delivery_address ?: 'No address' }}</p>
                         </div>
                         <p class="shrink-0 text-sm font-semibold">{{ number_format($row['beds']) }} {{ Str::plural('bed', $row['beds']) }}</p>
                     </a>

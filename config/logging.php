@@ -52,6 +52,15 @@ return [
 
     'channels' => [
 
+        // Security events: failed logins, lockouts, denied access (no passwords or tokens).
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => 'info',
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),

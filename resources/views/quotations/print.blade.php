@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <link rel="icon" type="image/png" href="{{ asset('images/ikf.png') }}">
     <meta charset="utf-8">
     <title>{{ $quotation->quote_no }} · {{ $quotation->client->name }}</title>
     <link href="https://fonts.bunny.net/css?family=poppins:400,500,600" rel="stylesheet" />

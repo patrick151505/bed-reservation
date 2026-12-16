@@ -11,13 +11,17 @@
         $openRevision = $quotation->revisions->first(fn ($r) => in_array($r->status, ['draft', 'sent'], true));
         $replacedBy = $quotation->revisions->firstWhere('status', 'accepted');
         $shortList = collect(session('shortages', $shortages));
+        $office = auth()->user()->can('office'); // warehouse users only view and record dispatches / returns
+        if (! $office) {
+            $actions = [];
+        }
     @endphp
 
     <x-page-header :title="$quotation->quote_no" :subtitle="$quotation->client->name">
         <x-slot:actions>
             <x-badge :color="$quotation->statusColor()" class="text-sm">{{ $quotation->statusLabel() }}</x-badge>
             <a href="{{ route('quotations.print', $quotation) }}" target="_blank" class="btn-secondary">Print / PDF</a>
-            @if ($quotation->isEditable())
+            @if ($quotation->isEditable() && $office)
                 <a href="{{ route('quotations.edit', $quotation) }}" class="btn-secondary">Edit</a>
             @endif
         </x-slot:actions>
@@ -84,7 +88,7 @@
         @endif
 
         {{-- Accept & Book: P.O. and Sales Order are required --}}
-        @if ($quotation->isEditable())
+        @if ($quotation->isEditable() && $office)
             @php
                 $acceptErrors = $errors->hasAny(['po_number', 'po_files', 'po_files.*', 'so_number', 'so_files', 'so_files.*', 'override_reason']);
                 $openAccept = $acceptErrors || session('open_accept');
@@ -164,7 +168,7 @@
                 @include('quotations._documents')
             @endif
 
-            @if ($quotation->status === 'accepted' || $quotation->payments->isNotEmpty())
+            @if ($office && ($quotation->status === 'accepted' || $quotation->payments->isNotEmpty()))
                 @include('quotations._payments')
             @endif
 
@@ -240,7 +244,7 @@
         <div class="space-y-6">
             <div class="card space-y-3 text-sm">
                 <h2 class="font-semibold">Details</h2>
-                <div class="flex justify-between gap-4"><span class="text-muted">Client</span><a href="{{ route('clients.show', $quotation->client) }}" class="text-right font-medium hover:text-brand-dark">{{ $quotation->client->name }}</a></div>
+                <div class="flex justify-between gap-4"><span class="text-muted">Client</span>@can('office')<a href="{{ route('clients.show', $quotation->client) }}" class="text-right font-medium hover:text-brand-dark">{{ $quotation->client->name }}</a>@else<span class="text-right font-medium">{{ $quotation->client->name }}</span>@endcan</div>
                 @if ($quotation->client->pricingTier)
                     <div class="flex justify-between gap-4"><span class="text-muted">Tier</span><x-tier-badge :tier="$quotation->client->pricingTier" /></div>
                 @endif
@@ -292,7 +296,7 @@
                 @endif
             </div>
 
-            @unless ($quotation->status === 'accepted')
+            @unless ($quotation->status === 'accepted' || ! $office)
                 <form method="POST" action="{{ route('quotations.destroy', $quotation) }}" onsubmit="return confirm(@js('Delete '.$quotation->quote_no.'?'))">
                     @csrf @method('DELETE')
                     <button type="submit" class="w-full text-center text-sm text-muted hover:text-coral">Delete quotation</button>

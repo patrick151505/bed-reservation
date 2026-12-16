@@ -12,10 +12,13 @@
     $barW = min(36, $band * 0.56);
     $y = fn ($v) => $T + $plotH - ($v / $max) * $plotH;
     $peak = $values ? array_keys($values, max($values))[0] : null;
+    $labelEvery = max(1, (int) ceil($n / 16)); // many bars (e.g. 31 days): label every few so they don't collide
 @endphp
 
 <div data-chart class="relative">
-    <svg viewBox="0 0 {{ $W }} {{ $H }}" class="h-auto w-full overflow-visible" role="img" aria-label="{{ $title }}">
+    {{-- Phones: keep the chart readable and let it scroll sideways --}}
+    <div class="-mx-1 overflow-x-auto px-1 pt-1">
+    <svg viewBox="0 0 {{ $W }} {{ $H }}" class="h-auto w-full overflow-visible max-sm:min-w-[600px]" role="img" aria-label="{{ $title }}">
         @foreach ([0, 0.25, 0.5, 0.75, 1] as $f)
             @php $gy = $T + $plotH - $f * $plotH; @endphp
             <line x1="{{ $L }}" x2="{{ $W - $R }}" y1="{{ $gy }}" y2="{{ $gy }}" stroke="var(--color-line)" stroke-width="1" />
@@ -34,7 +37,9 @@
             @if (($i === $n - 1 || $i === $peak) && $d['value'] > 0)
                 <text x="{{ $x + $barW / 2 }}" y="{{ $top - 6 }}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--color-ink)">{{ chart_format($d['value'], $format) }}</text>
             @endif
-            <text x="{{ $L + $band * $i + $band / 2 }}" y="{{ $H - 6 }}" text-anchor="middle" font-size="11" fill="var(--color-muted)">{{ $d['label'] }}</text>
+            @if ($i % $labelEvery === 0)
+                <text x="{{ $L + $band * $i + $band / 2 }}" y="{{ $H - 6 }}" text-anchor="middle" font-size="11" fill="var(--color-muted)">{{ $d['label'] }}</text>
+            @endif
             {{-- Hit target: the whole column, bigger than the bar --}}
             <rect x="{{ $L + $band * $i }}" y="{{ $T }}" width="{{ $band }}" height="{{ $plotH }}" fill="transparent" tabindex="0"
                   class="cursor-default outline-none hover:fill-ink/5 focus:fill-ink/5"
@@ -42,6 +47,7 @@
         @endforeach
         <line x1="{{ $L }}" x2="{{ $W - $R }}" y1="{{ $T + $plotH }}" y2="{{ $T + $plotH }}" stroke="var(--color-muted)" stroke-opacity="0.5" stroke-width="1" />
     </svg>
+    </div>
 
     <details class="mt-2 text-xs text-muted">
         <summary class="cursor-pointer select-none hover:text-ink">View as table</summary>

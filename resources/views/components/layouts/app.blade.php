@@ -9,31 +9,48 @@
             ['label' => 'Availability', 'route' => 'availability.index'],
             ['label' => 'Bed Locations', 'route' => 'locations.index'],
         ]],
-        ['label' => 'Inventory', 'icon' => 'bed', 'children' => [
+        ['label' => 'Inventory', 'icon' => 'bed', 'can' => 'office', 'children' => [
             ['label' => 'Products', 'route' => 'products.index'],
             ['label' => 'Warehouses', 'route' => 'warehouses.index'],
         ]],
-        ['label' => 'Clients', 'icon' => 'building', 'children' => [
+        ['label' => 'Clients', 'icon' => 'building', 'can' => 'office', 'children' => [
             ['label' => 'All Clients', 'route' => 'clients.index'],
             ['label' => 'Balances & Payments', 'route' => 'payments.index'],
         ]],
-        ['label' => 'Pricing', 'icon' => 'tag', 'children' => [
+        ['label' => 'Pricing', 'icon' => 'tag', 'can' => 'office', 'children' => [
             ['label' => 'Pricing Tiers', 'route' => 'pricing-tiers.index'],
             ['label' => 'Add-ons & Fees', 'route' => 'addons.index'],
         ]],
-        ['label' => 'Reports', 'icon' => 'chart', 'route' => null],
+        ['label' => 'Reports', 'icon' => 'chart', 'can' => 'office', 'children' => [
+            ['label' => 'Overview', 'route' => 'reports.index', 'match' => 'reports.index'],
+            ['label' => 'Sales', 'route' => 'reports.sales', 'match' => 'reports.sales'],
+            ['label' => 'Collections', 'route' => 'reports.collections', 'match' => 'reports.collections'],
+            ['label' => 'Receivables Aging', 'route' => 'reports.aging', 'match' => 'reports.aging'],
+            ['label' => 'Bed Utilization', 'route' => 'reports.utilization', 'match' => 'reports.utilization'],
+            ['label' => 'Client Summary', 'route' => 'reports.clients', 'match' => 'reports.clients'],
+        ]],
         ['label' => 'System', 'icon' => 'cog', 'children' => [
-            ['label' => 'Settings', 'route' => 'settings.edit'],
+            ['label' => 'Settings', 'route' => 'settings.edit', 'can' => 'admin'],
             ['label' => 'Notifications', 'route' => 'notifications.index'],
-            ['label' => 'Users', 'route' => null],
+            ['label' => "What's New", 'route' => 'changelog', 'match' => 'changelog', 'new_badge' => true],
+            ['label' => 'Users', 'route' => 'users.index', 'can' => 'admin'],
+            ['label' => 'Login Logs', 'route' => 'login-logs.index', 'match' => 'login-logs.*', 'can' => 'admin'],
         ]],
     ];
-    $isActive = fn (?string $route) => $route && request()->routeIs(\Illuminate\Support\Str::before($route, '.').'*');
+    // A link is active for its whole module (quotations.* …), or only its own route when it sets 'match'.
+    // Hide what this user's role can't open ('can' => 'office' / 'admin').
+    $allowed = fn (array $item) => ! isset($item['can']) || auth()->user()?->can($item['can']);
+    $menu = collect($menu)->filter($allowed)
+        ->map(fn ($item) => isset($item['children']) ? ['children' => array_values(array_filter($item['children'], $allowed))] + $item : $item)
+        ->all();
+    $isActive = fn (?string $route, ?string $match = null) => $route && request()->routeIs($match ?? \Illuminate\Support\Str::before($route, '.').'*');
 @endphp
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <link rel="icon" type="image/png" href="{{ asset('images/ikf.png') }}">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -50,7 +67,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+<body class="min-h-screen bg-canvas font-sans text-ink antialiased" data-app-version="{{ \App\Http\Controllers\ChangelogController::version() }}">
 <div data-shell class="mx-auto flex min-h-screen max-w-[1600px] gap-0 p-0 transition-[padding,max-width] lg:items-start lg:gap-6 lg:p-6">
     {{-- Mobile backdrop --}}
     <div data-sidebar-backdrop class="fixed inset-0 z-30 hidden bg-ink/30 lg:hidden"></div>
@@ -64,7 +81,7 @@
         <nav class="mt-10 flex-1 space-y-1.5 overflow-y-auto">
             @foreach ($menu as $item)
                 @if (isset($item['children']))
-                    @php $groupActive = collect($item['children'])->contains(fn ($child) => $isActive($child['route'])); @endphp
+                    @php $groupActive = collect($item['children'])->contains(fn ($child) => $isActive($child['route'], $child['match'] ?? null)); @endphp
                     <details class="group/nav" data-keep-open @if ($groupActive) open @endif>
                         <summary @class(['nav-link cursor-pointer list-none [&::-webkit-details-marker]:hidden', 'font-medium text-ink' => $groupActive])>
                             <x-icon :name="$item['icon']" />
@@ -74,9 +91,12 @@
                         <div class="relative ml-7 mt-1 space-y-1 border-l border-line pl-3">
                             @foreach ($item['children'] as $child)
                                 <a href="{{ $child['route'] ? route($child['route']) : '#' }}"
-                                   @class(['nav-sublink', 'nav-sublink-active' => $isActive($child['route']), 'opacity-60' => ! $child['route']])
+                                   @class(['nav-sublink', 'nav-sublink-active' => $isActive($child['route'], $child['match'] ?? null), 'opacity-60' => ! $child['route']])
                                    @if (! $child['route']) title="Coming soon" @endif>
                                     {{ $child['label'] }}
+                                    @if ($child['new_badge'] ?? false)
+                                        <span data-new-version-dot class="ml-1.5 hidden rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none text-white">New</span>
+                                    @endif
                                 </a>
                             @endforeach
                         </div>
@@ -103,25 +123,27 @@
     </aside>
 
     {{-- Main panel --}}
-    <main data-main class="flex min-w-0 flex-1 flex-col bg-panel px-5 py-6 sm:px-8 lg:min-h-[calc(100vh-3rem)] lg:rounded-3xl lg:shadow-[var(--shadow-soft)]">
+    <main data-main class="flex min-w-0 flex-1 flex-col bg-panel px-4 py-5 sm:px-8 sm:py-6 lg:min-h-[calc(100vh-3rem)] lg:rounded-3xl lg:shadow-[var(--shadow-soft)]">
         {{-- Top bar --}}
-        <header class="mb-7 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <button type="button" data-sidebar-toggle class="rounded-xl bg-surface p-2 text-ink shadow-sm lg:hidden">
+        <header class="mb-5 flex items-center justify-between gap-3 sm:mb-7 sm:gap-4">
+            <div class="flex min-w-0 items-center gap-3">
+                <button type="button" data-sidebar-toggle class="shrink-0 rounded-xl bg-surface p-2.5 text-ink shadow-sm lg:hidden" aria-label="Open menu">
                     <x-icon name="menu" />
                 </button>
-                <p class="text-sm text-muted">
-                    <span class="uppercase tracking-wide">Dashboard</span>
+                <p class="min-w-0 truncate text-sm text-muted">
+                    <span class="uppercase tracking-wide {{ $breadcrumb ? 'hidden sm:inline' : '' }}">Dashboard</span>
                     @if ($breadcrumb)
-                        <span class="mx-1">/</span><span class="font-medium text-ink">{{ $breadcrumb }}</span>
+                        <span class="mx-1 hidden sm:inline">/</span><span class="font-medium text-ink">{{ $breadcrumb }}</span>
                     @endif
                 </p>
             </div>
 
-            <div class="flex items-center gap-3 sm:gap-5">
+            <div class="flex shrink-0 items-center gap-3 sm:gap-5">
+                @can('office')
                 <a href="{{ route('quotations.create') }}" class="hidden items-center gap-2 rounded-xl bg-surface px-4 py-2 text-xs font-medium text-ink shadow-sm transition hover:text-brand-dark sm:inline-flex">
                     New Quotation <x-icon name="arrow-right" class="size-4" />
                 </a>
+                @endcan
 
                 <button type="button" data-theme-toggle class="text-muted transition hover:text-ink"
                         title="Toggle dark mode" aria-label="Toggle dark mode">
@@ -142,14 +164,20 @@
                     <summary class="flex cursor-pointer list-none items-center gap-2">
                         <x-avatar :user="auth()->user()" />
                     </summary>
-                    <div class="absolute right-0 z-20 mt-3 w-56 rounded-2xl bg-surface p-2 shadow-[var(--shadow-soft)]">
+                    <div class="absolute right-0 z-20 mt-3 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface p-2 shadow-[var(--shadow-soft)]">
                         <div class="border-b border-line px-3 py-2">
                             <p class="truncate text-sm font-medium">{{ auth()->user()->name }}</p>
                             <p class="truncate text-xs text-muted">{{ auth()->user()->email }}</p>
+                            <x-badge :color="auth()->user()->roleColor()" class="mt-1.5">{{ auth()->user()->roleLabel() }}</x-badge>
                         </div>
                         <a href="{{ route('profile.edit') }}" class="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition hover:bg-panel">
                             <x-icon name="users" class="size-4" /> My Profile
                         </a>
+                        @can('admin')
+                            <a href="{{ route('users.index') }}" class="flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition hover:bg-panel">
+                                <x-icon name="lock" class="size-4" /> Manage Users
+                            </a>
+                        @endcan
                                                 <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-coral transition hover:bg-coral/10">
@@ -164,6 +192,17 @@
         <x-flash />
 
         {{ $slot }}
+
+        {{-- Footer: client brand + developer credit --}}
+        <footer class="mt-auto pt-10">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-xs text-muted">
+            <p>&copy; {{ date('Y') }} IKF &middot; Bed Reservation System &middot;
+                <a href="{{ route('changelog') }}" class="font-medium hover:text-ink" title="What's new">Version {{ \App\Http\Controllers\ChangelogController::version() }}</a>
+                <span data-new-version-dot class="ml-1 hidden rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none text-white">New</span>
+            </p>
+            <p>Developed by <a href="http://codeworkssolution.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-brand-dark hover:underline dark:text-brand">CodeWorks Solution</a></p>
+            </div>
+        </footer>
     </main>
 </div>
 

@@ -1,6 +1,6 @@
 {{-- P.O. / S.O. numbers and their files. Editable only while the quotation is accepted. --}}
 @php
-    $canEditDocs = $quotation->status === 'accepted';
+    $canEditDocs = ($quotation->status === 'accepted') && auth()->user()->can('office');
     $docErrors = $errors->hasAny(['po_number', 'so_number', 'type', 'files', 'files.*']) && ! $quotation->isEditable()
         && ! in_array(old('type'), ['delivery', 'return'], true) && ! session('open_movement');
     $grouped = $quotation->attachments->whereNull('bed_movement_id')->groupBy('type');

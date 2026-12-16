@@ -5,7 +5,7 @@
             <stop offset="0" stop-color="#bfe0f5"/><stop offset="1" stop-color="#e3f2fb"/>
         </linearGradient>
         <linearGradient id="blanket" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#b9a2ec"/><stop offset="1" stop-color="#9c82e0"/>
+            <stop offset="0" stop-color="#ec8c8f"/><stop offset="1" stop-color="#d9464b"/>
         </linearGradient>
         <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#f1d6b0"/><stop offset="1" stop-color="#e4bf8f"/>
@@ -28,8 +28,8 @@
     <rect x="40" y="150" width="130" height="10" rx="5" fill="url(#wood)"/>
     <rect x="112" y="108" width="14" height="42" rx="3" fill="#f6b6bd"/>
     <rect x="128" y="114" width="12" height="36" rx="3" fill="#f3c9a8"/>
-    <rect x="142" y="104" width="12" height="46" rx="3" fill="#c8b6f0"/>
-    <path d="M60 150c-4-24 10-38 26-38s28 14 24 38z" fill="#eadcf8"/>
+    <rect x="142" y="104" width="12" height="46" rx="3" fill="#f3b1b3"/>
+    <path d="M60 150c-4-24 10-38 26-38s28 14 24 38z" fill="#fbe2e2"/>
     <g fill="#8cc47f">
         <circle cx="70" cy="114" r="10"/><circle cx="88" cy="104" r="11"/><circle cx="102" cy="118" r="9"/>
         <circle cx="62" cy="170" r="8"/><circle cx="58" cy="190" r="7"/><circle cx="64" cy="208" r="6"/>
@@ -37,8 +37,8 @@
     </g>
 
     {{-- Wall frame (calendar card) --}}
-    <rect x="232" y="70" width="70" height="78" rx="12" fill="#cbb8f2"/>
-    <rect x="258" y="60" width="18" height="16" rx="5" fill="#b29ae8"/>
+    <rect x="232" y="70" width="70" height="78" rx="12" fill="#f5b9bb"/>
+    <rect x="258" y="60" width="18" height="16" rx="5" fill="#e7797d"/>
     <path d="M253 96c0-6 9-8 11 0 2-8 11-6 11 0 0 7-11 13-11 13s-11-6-11-13z" fill="#f59fb0"/>
     <rect x="248" y="118" width="38" height="6" rx="3" fill="#fff" opacity=".8"/>
     <rect x="248" y="130" width="26" height="6" rx="3" fill="#fff" opacity=".8"/>
@@ -68,8 +68,8 @@
     <g fill="#8cc47f"><ellipse cx="548" cy="322" rx="7" ry="16"/><ellipse cx="536" cy="326" rx="6" ry="13" transform="rotate(-30 536 326)"/><ellipse cx="560" cy="326" rx="6" ry="13" transform="rotate(30 560 326)"/></g>
 
     {{-- Floor plant --}}
-    <path d="M24 426l6-50h52l6 50z" fill="#c4b0f0"/>
-    <rect x="22" y="370" width="68" height="12" rx="6" fill="#b49ce9"/>
+    <path d="M24 426l6-50h52l6 50z" fill="#f2a9ac"/>
+    <rect x="22" y="370" width="68" height="12" rx="6" fill="#e98184"/>
     <g fill="#79b86d">
         <path d="M56 372c-20-16-26-42-18-66 16 14 22 40 18 66z"/>
         <path d="M56 372c18-18 34-30 52-30-6 18-26 30-52 30z"/>
