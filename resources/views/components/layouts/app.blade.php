@@ -35,6 +35,7 @@
             ['label' => "What's New", 'route' => 'changelog', 'match' => 'changelog', 'new_badge' => true],
             ['label' => 'Users', 'route' => 'users.index', 'can' => 'admin'],
             ['label' => 'Login Logs', 'route' => 'login-logs.index', 'match' => 'login-logs.*', 'can' => 'admin'],
+            ['label' => 'Backups', 'route' => 'backups.index', 'match' => 'backups.*', 'can' => 'admin'],
         ]],
     ];
     // A link is active for its whole module (quotations.* …), or only its own route when it sets 'match'.

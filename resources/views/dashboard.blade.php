@@ -30,6 +30,16 @@
 @endphp
 
 <x-layouts.app title="Dashboard" breadcrumb="Overview">
+    {{-- Admins: backup failed or is overdue --}}
+    @can('admin')
+        @if ($backupWarning = \App\Services\Backup::warning())
+            <a href="{{ route('backups.index') }}" class="mb-5 flex items-center gap-3 rounded-2xl border border-coral/20 bg-coral/10 px-5 py-3 text-sm text-coral transition hover:bg-coral/15">
+                <x-icon name="warning" class="size-5 shrink-0" />
+                <span class="flex-1"><b>Backup:</b> {{ $backupWarning }}</span>
+                <span class="shrink-0 font-medium">Open Backups →</span>
+            </a>
+        @endif
+    @endcan
     {{-- Headline KPIs --}}
     <section @class(['grid gap-5 sm:grid-cols-2', 'xl:grid-cols-4' => $office])>
         @foreach ($cards as $stat)

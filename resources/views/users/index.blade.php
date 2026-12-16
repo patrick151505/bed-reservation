@@ -1,6 +1,7 @@
 <x-layouts.app title="Users" breadcrumb="Users">
     <x-page-header title="Users" subtitle="Who can log in, and what each person can do">
         <x-slot:actions>
+            <a href="{{ route('invitations.create') }}" class="btn-secondary"><x-icon name="link" class="size-4" /> Invite by link</a>
             <a href="{{ route('users.create') }}" class="btn-primary">+ Add User</a>
         </x-slot:actions>
     </x-page-header>
@@ -22,6 +23,59 @@
             </a>
         @endforeach
     </div>
+
+    {{-- Invite links not used yet --}}
+    @if ($invites->total() > 0)
+        <div class="card mb-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-semibold">Pending invites <span class="text-muted">({{ number_format($invites->total()) }})</span></h2>
+                    <p class="text-xs text-muted">Links sent but not used yet. Open one to copy the link again, make a new link, or cancel it.</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Invited</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Invited by</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($invites as $inv)
+                            <tr>
+                                <td>
+                                    <p class="font-medium [overflow-wrap:anywhere]">{{ $inv->name ?: $inv->email }}</p>
+                                    @if ($inv->name)<p class="text-xs text-muted [overflow-wrap:anywhere]">{{ $inv->email }}</p>@endif
+                                </td>
+                                <td><x-badge :color="$inv->roleColor()">{{ $inv->roleLabel() }}</x-badge></td>
+                                <td class="whitespace-nowrap">
+                                    @if ($inv->isUsable())
+                                        <x-badge color="cyan">Waiting</x-badge>
+                                        <span class="block text-xs text-muted">expires {{ $inv->expires_at->diffForHumans() }}</span>
+                                    @else
+                                        <x-badge color="amber">Expired</x-badge>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap text-muted">{{ $inv->inviter?->name ?? '—' }} · {{ $inv->created_at->format('M d') }}</td>
+                                <td class="text-right">
+                                    <a href="{{ route('invitations.show', $inv) }}" class="inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand-dark transition hover:bg-brand hover:text-white dark:text-brand dark:hover:text-white">
+                                        <x-icon name="link" class="size-4" /> {{ $inv->isUsable() ? 'Copy link' : 'Renew' }}
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($invites->total() > 10)
+                <x-pagination :paginator="$invites" label="invites" />
+            @endif
+        </div>
+    @endif
 
     <div class="card">
         <form method="GET" class="mb-5 flex flex-wrap items-center gap-3">

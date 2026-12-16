@@ -7,6 +7,43 @@
 
 return [
     [
+        'version' => '1.11.0',
+        'date' => '2026-12-16',
+        'title' => 'Easier quotation page',
+        'changes' => [
+            ['improved', 'Quotation page shows progress steps at the top: Quote made → Sent → Booked → Dispatched → Returned → Paid.'],
+            ['improved', 'A "Next step" box says what to do now, with one button: Mark as Sent, Accept & Book, Record Dispatch, Record Return or Record Payment. Late dispatches and returns turn red.'],
+            ['improved', 'Key facts at a glance: rental dates, beds, delivery address, total and balance (or valid-until date).'],
+            ['improved', 'Sections are now tabs (Quote, Delivery & Returns, Payments, Documents, History) instead of one long page; the right tab opens by itself.'],
+            ['improved', 'Less common actions (Reject, Back to draft, Revise, Cancel Booking, Delete) are in the "More" menu.'],
+            ['improved', 'Warehouse users no longer see prices on the quotation page.'],
+        ],
+    ],
+    [
+        'version' => '1.10.0',
+        'date' => '2026-12-16',
+        'title' => 'Weekly backups',
+        'changes' => [
+            ['new', 'Automatic backup every Friday at 2:00 AM (Philippine time): the whole database plus uploaded documents and photos, in one .zip file.'],
+            ['new', 'System → Backups (admins): see the last and next backup, press "Back up now", download or delete backups. The newest 8 are kept.'],
+            ['new', 'Admins get a warning on the dashboard if a backup fails or none was made in the last 8 days.'],
+            ['new', 'Google Drive copy: connect a Google account once on the Backups page and every backup is also uploaded to an "IKF Backups" folder (newest 12 kept). The system can only see the files it uploads.'],
+            ['improved', 'Every backup download and delete is recorded in the security log. Backups are never public and never uploaded to GitHub.'],
+        ],
+    ],
+    [
+        'version' => '1.9.0',
+        'date' => '2026-12-16',
+        'title' => 'Invite users by link',
+        'changes' => [
+            ['new', 'Users → Invite by link: enter the email and role, then copy the link (or a ready-made message) and send it by Messenger, Viber, WhatsApp or SMS. No email is sent.'],
+            ['new', 'The invited person opens the link, enters their name and a password, and is signed in with the role you chose.'],
+            ['new', 'Links work once and expire after 1, 3, 7 or 14 days. Pending invites are listed on the Users page, where you can copy the link again, make a new link or cancel the invite.'],
+            ['improved', 'Login Logs show "Joined by invite link" when someone creates their account from an invite.'],
+            ['improved', 'Invite links are limited per network address, and old used or expired invites are cleaned up automatically.'],
+        ],
+    ],
+    [
         'version' => '1.8.0',
         'date' => '2026-12-16',
         'title' => 'Phone & tablet',

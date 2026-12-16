@@ -20,6 +20,7 @@ class LoginLog extends Model
     public const EVENTS = [
         'success' => ['Signed in', 'green', false],
         'remember' => ['Signed in (remembered)', 'green', false],
+        'invited' => ['Joined by invite link', 'green', false],
         'logout' => ['Signed out', 'gray', false],
         'failed' => ['Failed login', 'red', true],
         'locked' => ['Locked out', 'amber', true],

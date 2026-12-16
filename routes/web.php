@@ -24,6 +24,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
+// Invite links (no email is sent: an admin copies the link and shares it). Open to people not signed in yet.
+Route::middleware('throttle:invite')->group(function () {
+    Route::get('/invite/{token}', [\App\Http\Controllers\Auth\InviteController::class, 'show'])->name('invite.show');
+    Route::post('/invite/{token}', [\App\Http\Controllers\Auth\InviteController::class, 'store'])->name('invite.store');
+});
+
 Route::middleware(['auth', 'throttle:app'])->group(function () {
     // ---- Every role (admin, staff, warehouse) ----
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
@@ -45,7 +51,20 @@ Route::middleware(['auth', 'throttle:app'])->group(function () {
     // ---- Admin only: users and system settings ----
     Route::middleware('can:admin')->group(function () {
         Route::resource('users', \App\Http\Controllers\UserController::class)->except(['show', 'destroy']);
+        Route::get('/invitations/create', [\App\Http\Controllers\UserInvitationController::class, 'create'])->name('invitations.create');
+        Route::post('/invitations', [\App\Http\Controllers\UserInvitationController::class, 'store'])->name('invitations.store');
+        Route::get('/invitations/{invitation}', [\App\Http\Controllers\UserInvitationController::class, 'show'])->name('invitations.show');
+        Route::post('/invitations/{invitation}/renew', [\App\Http\Controllers\UserInvitationController::class, 'renew'])->name('invitations.renew');
+        Route::delete('/invitations/{invitation}', [\App\Http\Controllers\UserInvitationController::class, 'destroy'])->name('invitations.destroy');
         Route::get('/login-logs', [\App\Http\Controllers\LoginLogController::class, 'index'])->middleware('throttle:exports')->name('login-logs.index');
+        Route::get('/backups', [\App\Http\Controllers\BackupController::class, 'index'])->name('backups.index');
+        Route::post('/backups', [\App\Http\Controllers\BackupController::class, 'store'])->middleware('throttle:password')->name('backups.store');
+        Route::get('/backups/google/connect', [\App\Http\Controllers\BackupController::class, 'googleConnect'])->name('backups.google.connect');
+        Route::get('/backups/google/callback', [\App\Http\Controllers\BackupController::class, 'googleCallback'])->name('backups.google.callback');
+        Route::post('/backups/google/disconnect', [\App\Http\Controllers\BackupController::class, 'googleDisconnect'])->name('backups.google.disconnect');
+        Route::post('/backups/{name}/drive', [\App\Http\Controllers\BackupController::class, 'uploadToDrive'])->middleware('throttle:password')->where('name', 'ikf-backup-[0-9\-]+\.zip')->name('backups.drive');
+        Route::get('/backups/{name}', [\App\Http\Controllers\BackupController::class, 'download'])->where('name', 'ikf-backup-[0-9\-]+\.zip')->name('backups.download');
+        Route::delete('/backups/{name}', [\App\Http\Controllers\BackupController::class, 'destroy'])->where('name', 'ikf-backup-[0-9\-]+\.zip')->name('backups.destroy');
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     });

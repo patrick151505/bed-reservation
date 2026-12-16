@@ -40,12 +40,13 @@ class SecurityTest extends TestCase
 
     public function test_every_page_requires_login(): void
     {
-        $open = ['login', 'up', 'storage/{path}'];
+        // Open on purpose: login, health check, files, and invite links (a valid secret token is required; see UserInvitationTest).
+        $open = ['login', 'up', 'storage/{path}', 'invite/{token}'];
         foreach (Route::getRoutes() as $route) {
             if (! in_array('GET', $route->methods(), true) || in_array($route->uri(), $open, true) || str_starts_with($route->uri(), '_')) {
                 continue;
             }
-            $uri = str_replace('{key}', 'quote_expiring:1', $route->uri()); // matches the route's key pattern
+            $uri = str_replace(['{key}', '{name}'], ['quote_expiring:1', 'ikf-backup-2026-01-01-000000.zip'], $route->uri()); // match the routes' patterns
             $uri = preg_replace('/\{[^}]+\}/', '1', $uri);
             if ($uri === '/') {
                 continue; // redirects to /dashboard

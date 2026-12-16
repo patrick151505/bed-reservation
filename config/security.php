@@ -17,7 +17,13 @@ return [
         'writes_per_minute' => 60,    // saves, uploads and deletes per signed-in user
         'exports_per_minute' => 10,   // CSV exports per user
         'password_changes' => 5,      // password-change attempts per user per 10 minutes
+        'invite_views_per_minute' => 30, // invite link page views per network address
+        'invite_submits' => 10,          // invite sign-up attempts per network address per 10 minutes
     ],
+
+    // Invite links: how long a new link works (days), and when old used/expired invites are cleaned up.
+    'invite_days' => 7,
+    'invite_keep_days' => 90,
 
     // Login log entries older than this are deleted automatically (php artisan model:prune, run daily).
     'login_log_days' => 365,

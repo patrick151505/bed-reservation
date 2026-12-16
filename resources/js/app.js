@@ -436,3 +436,57 @@ document.querySelectorAll('.scroll-tabs').forEach((bar) => {
         bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
     }
 });
+
+// Copy buttons: data-copy="#field" copies that input/textarea's text (works on plain http too)
+document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    const field = document.querySelector(btn.dataset.copy);
+    if (!field) return;
+    const text = field.value ?? field.textContent;
+    let ok = false;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        }
+    } catch { /* fall back below */ }
+    if (!ok) {
+        field.focus();
+        field.select?.();
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+    }
+    const label = btn.querySelector('[data-copy-label]') ?? btn;
+    const before = label.dataset.original ?? label.textContent;
+    label.dataset.original = before;
+    label.textContent = ok ? 'Copied!' : 'Press Ctrl+C to copy';
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => { label.textContent = before; }, 2000);
+}));
+
+// Backups: show progress and stop double clicks while "Back up now" runs
+document.querySelector('[data-backup-now]')?.addEventListener('submit', (e) => {
+    const button = e.currentTarget.querySelector('button');
+    button.disabled = true;
+    button.classList.add('opacity-70');
+    button.querySelector('span').textContent = 'Backing up…';
+});
+
+// Tabs: <div data-tabs data-default-tab="x"> with [data-tab] buttons and [data-tab-panel] sections.
+// The open tab is kept in the address (#tab-x) so reload / back keeps it. [data-show-tab="x"] anywhere switches tab.
+document.querySelectorAll('[data-tabs]').forEach((root) => {
+    const buttons = [...root.querySelectorAll('[data-tab]')];
+    const panels = [...root.querySelectorAll('[data-tab-panel]')];
+    const show = (name, remember = true) => {
+        if (!panels.some((p) => p.dataset.tabPanel === name)) return false;
+        buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+        panels.forEach((p) => p.classList.toggle('hidden', p.dataset.tabPanel !== name));
+        if (remember) history.replaceState(null, '', '#tab-' + name);
+        return true;
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+    document.querySelectorAll('[data-show-tab]').forEach((el) => el.addEventListener('click', () => {
+        show(el.dataset.showTab);
+        if (!el.dataset.toggle) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, true)); // capture: switch tab before a data-toggle panel opens inside it
+    const fromHash = location.hash.startsWith('#tab-') ? location.hash.slice(5) : null;
+    if (fromHash) show(fromHash, false);
+});

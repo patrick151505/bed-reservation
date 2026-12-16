@@ -86,5 +86,10 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Support\Facades\RateLimiter::for('password', fn (\Illuminate\Http\Request $request) => $limit::perMinutes(10, $limits['password_changes'])
             ->by('password|'.$by($request))->response($respond));
+
+        // Invite links are opened by people who are not signed in yet: limit per network address.
+        \Illuminate\Support\Facades\RateLimiter::for('invite', fn (\Illuminate\Http\Request $request) => $request->isMethodSafe()
+            ? $limit::perMinute($limits['invite_views_per_minute'] ?? 30)->by('invite|'.$request->ip())->response($respond)
+            : $limit::perMinutes(10, $limits['invite_submits'] ?? 10)->by('invite-post|'.$request->ip())->response($respond));
     }
 }

@@ -36,7 +36,12 @@ class UserController extends Controller
         $counts = User::selectRaw('role, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active, COUNT(*) AS total')
             ->groupBy('role')->toBase()->get()->keyBy('role');
 
-        return view('users.index', compact('users', 'search', 'role', 'status', 'counts'));
+        // Invite links not used yet (waiting or expired), newest first.
+        $invites = \App\Models\UserInvitation::pending()->with('inviter:id,name')
+            ->orderByDesc('id')
+            ->fastPaginate(\App\Support\Pagination::perPage(10), 'invites_page');
+
+        return view('users.index', compact('users', 'search', 'role', 'status', 'counts', 'invites'));
     }
 
     public function create(): View
