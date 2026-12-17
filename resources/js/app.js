@@ -266,6 +266,75 @@ document.querySelectorAll('[data-availability]').forEach((root) => {
         }));
 
     panel.querySelector('[data-day-close]').addEventListener('click', close);
+
+    // Phones: a date strip and one card per bed type for the chosen date. Uses the (hidden) table cells,
+    // so tapping a card opens the same day details as clicking the cell on a computer.
+    const mobile = root.querySelector('[data-mobile-availability]');
+    if (!mobile) return;
+    const list = mobile.querySelector('[data-mobile-list]');
+    const title = mobile.querySelector('[data-mobile-title]');
+    const dayButtons = [...mobile.querySelectorAll('[data-mobile-day]')];
+
+    const tone = (free, rentable, used) => {
+        if (free <= 0) return { bar: 'bg-coral', text: 'text-coral', badge: 'bg-coral/15 text-coral' };
+        if (rentable > 0 && free / rentable < 0.2) return { bar: 'bg-peach', text: 'text-amber-600 dark:text-peach', badge: 'bg-peach/25 text-amber-600 dark:text-peach' };
+        if (used > 0) return { bar: 'bg-brand', text: 'text-ink', badge: 'bg-brand/10 text-brand-dark dark:text-brand' };
+        return { bar: 'bg-emerald-400', text: 'text-ink', badge: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' };
+    };
+
+    const showDay = (date) => {
+        close();
+        dayButtons.forEach((b) => b.toggleAttribute('data-selected', b.dataset.mobileDay === date));
+        const selected = dayButtons.find((b) => b.dataset.mobileDay === date);
+        title.textContent = selected?.dataset.label ?? '';
+        if (selected) { // centre it in the strip without scrolling the page
+            const strip = selected.parentElement;
+            strip.scrollTo({ left: selected.offsetLeft - strip.offsetLeft - (strip.clientWidth - selected.clientWidth) / 2, behavior: 'smooth' });
+        }
+
+        const cells = [...root.querySelectorAll(`[data-cell][data-date="${date}"]`)];
+        list.innerHTML = cells.map((cell) => {
+            const d = cell.dataset;
+            const free = Number(d.free);
+            const rentable = Number(d.rentable);
+            const used = Number(d.booked) + Number(d.buffer) + Number(d.overdue);
+            const t = tone(free, rentable, used);
+            const pct = rentable > 0 ? Math.min(100, Math.round((used / rentable) * 100)) : 100;
+            const details = [
+                Number(d.booked) ? `${number(d.booked)} booked` : '',
+                Number(d.buffer) ? `${number(d.buffer)} in buffer` : '',
+                Number(d.overdue) ? `<span class="text-coral">${number(d.overdue)} overdue</span>` : '',
+                Number(d.pending) ? `<span class="text-indigo dark:text-lavender">${number(d.pending)} quoted</span>` : '',
+            ].filter(Boolean).join(' · ');
+
+            return `
+                <button type="button" data-mobile-card="${escape(d.product)}"
+                        class="block w-full rounded-2xl border border-line bg-surface p-4 text-left transition active:scale-[0.99]">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="truncate font-medium">${escape(d.productName)}</p>
+                            <p class="text-xs text-muted">of ${number(rentable)} rentable</p>
+                        </div>
+                        <div class="shrink-0 rounded-xl px-3 py-1.5 text-right ${t.badge}">
+                            <span class="block text-xl font-semibold leading-none tabular-nums">${free < 0 ? free : number(free)}</span>
+                            <span class="text-[10px] font-medium uppercase tracking-wide">${free < 0 ? 'overbooked' : 'free'}</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-panel">
+                        <div class="h-full rounded-full ${t.bar}" style="width: ${pct}%"></div>
+                    </div>
+                    <p class="mt-2 text-xs text-muted">${details || 'All beds free'}</p>
+                </button>`;
+        }).join('') || '<p class="rounded-2xl bg-panel px-4 py-6 text-center text-sm text-muted">No bed types.</p>';
+
+        list.querySelectorAll('[data-mobile-card]').forEach((card) => card.addEventListener('click', () => {
+            root.querySelector(`[data-cell][data-product="${card.dataset.mobileCard}"][data-date="${date}"]`)?.click();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }));
+    };
+
+    dayButtons.forEach((b) => b.addEventListener('click', () => showDay(b.dataset.mobileDay)));
+    showDay((dayButtons.find((b) => b.hasAttribute('data-selected')) ?? dayButtons[0])?.dataset.mobileDay);
 });
 
 // Stock adjustment: "Move to another warehouse" shows the destination picker

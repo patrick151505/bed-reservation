@@ -16,6 +16,25 @@
         };
     };
 
+    // Worst state per day across the shown bed types, for the phone date strip.
+    // Also the free beds that day (all shown bed types together; an overbooked type counts as 0).
+    $dayTone = [];
+    $dayFree = [];
+    foreach ($days as $i => $day) {
+        $key = $day->toDateString();
+        $state = 'free';
+        $dayFree[$key] = $rows->sum(fn ($row) => max(0, $row['cells'][$key]['free'] ?? 0));
+        foreach ($rows as $row) {
+            $cell = $row['cells'][$key] ?? null;
+            if (! $cell) continue;
+            if ($cell['free'] <= 0) { $state = 'full'; break; }
+            if ($row['rentable'] > 0 && $cell['free'] / $row['rentable'] < 0.2) $state = 'low';
+            elseif ($state === 'free' && $cell['booked'] + $cell['buffer'] + $cell['overdue'] > 0) $state = 'some';
+        }
+        $dayTone[$key] = $state;
+    }
+    $mobileDay = $showsToday ? today()->toDateString() : $from->toDateString();
+
     $stats = [
         ['Rentable beds', number_format($summary['rentable']), 'bed', 'bg-lavender/15 text-indigo dark:text-lavender', 'Total minus maintenance'],
         ['Out today', $showsToday ? number_format($summary['out_today']) : '—', 'truck', 'bg-brand/15 text-brand-dark', 'Booked + in buffer days'],
@@ -32,14 +51,14 @@
     </x-page-header>
 
     {{-- Summary --}}
-    <section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         @foreach ($stats as [$label, $value, $icon, $chip, $hint])
-            <div class="card flex items-center gap-4 !p-5">
-                <div class="grid size-11 shrink-0 place-items-center rounded-xl {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
+            <div class="card flex items-center gap-3 !p-4 sm:gap-4 sm:!p-5">
+                <div class="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
                 <div class="min-w-0">
                     <p class="text-xl font-semibold leading-tight">{{ $value }}</p>
                     <p class="text-xs font-medium">{{ $label }}</p>
-                    <p class="truncate text-[11px] text-muted">{{ $hint }}</p>
+                    <p class="hidden truncate text-[11px] text-muted sm:block">{{ $hint }}</p>
                 </div>
             </div>
         @endforeach
@@ -127,21 +146,21 @@
                 <h2 class="ml-2 font-semibold">{{ $from->format('M j') }} – {{ $to->format('M j, Y') }}</h2>
             </div>
 
-            <form method="GET" class="flex flex-wrap items-center gap-3">
+            <form method="GET" class="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
                 {{-- Span first: a clicked span button sends days again later and wins. --}}
                 <input type="hidden" name="days" value="{{ $span }}">
                 @if ($checkStart)
                     <input type="hidden" name="check_start" value="{{ $checkStart->toDateString() }}">
                     <input type="hidden" name="check_end" value="{{ $checkEnd->toDateString() }}">
                 @endif
-                <input type="date" name="from" value="{{ $from->toDateString() }}" onchange="this.form.submit()" class="input w-auto py-2" title="Jump to date">
-                <div class="flex rounded-xl border border-line p-1">
+                <input type="date" name="from" value="{{ $from->toDateString() }}" onchange="this.form.submit()" class="input py-2 sm:w-auto" title="Jump to date">
+                <div class="order-last col-span-2 flex rounded-xl border border-line p-1 sm:order-none">
                     @foreach (\App\Http\Controllers\AvailabilityController::SPANS as $value => $label)
-                        <button name="days" value="{{ $value }}" @class(['rounded-lg px-3 py-1.5 text-xs font-medium transition',
+                        <button name="days" value="{{ $value }}" @class(['flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition sm:flex-none',
                             'bg-brand text-white' => $span === $value, 'text-muted hover:text-ink' => $span !== $value])>{{ $label }}</button>
                     @endforeach
                 </div>
-                <select name="product" onchange="this.form.submit()" class="input w-auto py-2">
+                <select name="product" onchange="this.form.submit()" class="input py-2 sm:w-auto">
                     <option value="">All bed types</option>
                     @foreach ($allProducts as $p)
                         <option value="{{ $p->id }}" @selected($productId === $p->id)>{{ $p->name }}</option>
@@ -153,7 +172,38 @@
         @if ($rows->isEmpty())
             <p class="py-12 text-center text-sm text-muted">No active products yet. <a href="{{ route('products.create') }}" class="text-brand-dark hover:underline">Add a bed type</a> to see availability.</p>
         @else
-            <div class="overflow-x-auto rounded-2xl border border-line">
+            {{-- Phones: swipe the dates, tap one, see each bed type as a card. Built by app.js from the table below. --}}
+            <div class="lg:hidden" data-mobile-availability>
+                <div class="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-3" data-mobile-days>
+                    @foreach ($days as $day)
+                        @php $key = $day->toDateString(); @endphp
+                        <button type="button" data-mobile-day="{{ $key }}" data-label="{{ $day->format('l, M j') }}" @if ($key === $mobileDay) data-selected @endif
+                                class="group flex w-14 shrink-0 snap-start flex-col items-center rounded-2xl border border-line bg-surface py-2 text-center transition
+                                       data-[selected]:border-brand data-[selected]:bg-brand data-[selected]:text-white">
+                            <span class="text-[10px] uppercase opacity-70">{{ $day->format('D') }}</span>
+                            <span class="text-lg font-semibold leading-tight">{{ $day->format('j') }}</span>
+                            <span class="text-[10px] opacity-70">{{ $day->format('M') }}</span>
+                            {{-- Free beds that day, coloured by how tight it is --}}
+                            <span @class(['mt-1 rounded-full px-1.5 text-[11px] font-semibold tabular-nums leading-4 group-data-[selected]:!bg-white group-data-[selected]:!text-brand-dark',
+                                'bg-coral/15 text-coral' => $dayTone[$key] === 'full',
+                                'bg-peach/30 text-amber-700 dark:text-peach' => $dayTone[$key] === 'low',
+                                'bg-brand/10 text-brand-dark dark:text-brand' => $dayTone[$key] === 'some',
+                                'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' => $dayTone[$key] === 'free'])
+                                  title="{{ number_format($dayFree[$key]) }} free">{{ $dayFree[$key] >= 10000 ? round($dayFree[$key] / 1000).'k' : number_format($dayFree[$key]) }}</span>
+                        </button>
+                    @endforeach
+                </div>
+                <p class="mb-1 text-[11px] text-muted">Number under each date = free beds{{ $productId ? '' : ' (all bed types)' }}.
+                    <span class="whitespace-nowrap"><span class="text-emerald-600">●</span> free</span>
+                    <span class="whitespace-nowrap"><span class="text-amber-500">●</span> under 20%</span>
+                    <span class="whitespace-nowrap"><span class="text-coral">●</span> a type is full</span>
+                </p>
+                <p class="mb-3 text-sm font-medium" data-mobile-title></p>
+                <div class="space-y-2.5" data-mobile-list></div>
+                <p class="mt-3 text-center text-xs text-muted">Tap a bed type to see who has the beds.</p>
+            </div>
+
+            <div class="hidden overflow-x-auto rounded-2xl border border-line lg:block">
                 <table class="w-full border-collapse text-sm">
                     <thead>
                         <tr>
@@ -213,7 +263,7 @@
             <x-pagination :paginator="$rowsPage" label="bed types" />
 
             {{-- Legend --}}
-            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
+            <div class="mt-4 hidden flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted lg:flex">
                 <span class="font-medium text-ink">Numbers = free beds</span>
                 <span class="flex items-center gap-1.5"><span class="size-3.5 rounded bg-panel ring-1 ring-line"></span> All free</span>
                 <span class="flex items-center gap-1.5"><span class="size-3.5 rounded bg-brand/20"></span> Some booked</span>
