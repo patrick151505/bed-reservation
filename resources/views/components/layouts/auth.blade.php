@@ -25,7 +25,6 @@
 
     <p class="mt-6 text-center text-xs text-[#a8999b]">
         Admin access only &middot; &copy; {{ date('Y') }} IKF
-        <span class="mt-1 block">Developed by <a href="http://codeworkssolution.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-[#b81d22] hover:underline">CodeWorks Solution</a></span>
     </p>
 </main>
 </body>
