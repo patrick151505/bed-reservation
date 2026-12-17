@@ -22,6 +22,8 @@ class ProfileController extends Controller
         return view('profile.edit', [
             'user' => $request->user(),
             // So people can spot a sign-in that wasn't them.
+            'devices' => $request->user()->trustedDevices()->where('expires_at', '>', now())->latest('last_used_at')->latest('id')->get(),
+            'currentDevice' => \App\Models\TrustedDevice::fromRequest($request)?->id,
             'logins' => \App\Models\LoginLog::where('user_id', $request->user()->id)->latest('created_at')->latest('id')->limit(6)->get(),
         ]);
     }
@@ -68,6 +70,8 @@ class ProfileController extends Controller
             'password' => Hash::make($request->input('password')),
             'remember_token' => Str::random(60), // "Remember me" on other browsers stops working
         ])->save();
+        // PIN logins on other devices stop working; this browser keeps its PIN if it has one.
+        $user->trustedDevices()->whereKeyNot(\App\Models\TrustedDevice::fromRequest($request)?->id ?? 0)->delete();
 
         return back()->with('success', 'Password changed.');
     }

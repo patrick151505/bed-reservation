@@ -62,6 +62,69 @@ class QuotationTest extends TestCase
         $this->assertSame('12 Bay St', $q->delivery_address);
     }
 
+    public function test_new_address_can_be_saved_to_the_client(): void
+    {
+        $this->actingAs($this->admin)->post('/quotations', [
+            'client_id' => $this->client->id,
+            'client_address_id' => '',
+            'delivery_address' => '45 Annex Rd, Makati',
+            'save_address' => '1',
+            'new_address_label' => 'Annex',
+            'new_address_contact' => 'Ana',
+            'new_address_phone' => '0917',
+            'start_date' => '2027-01-01', 'end_date' => '2027-01-02',
+            'items' => [['product_id' => $this->single->id, 'quantity' => 1]],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $address = $this->client->addresses()->where('label', 'Annex')->firstOrFail();
+        $this->assertSame('45 Annex Rd, Makati', $address->address);
+        $this->assertSame('Ana', $address->contact_person);
+        $this->assertFalse($address->is_default);                   // client already had a default
+
+        $q = Quotation::first();
+        $this->assertSame($address->id, $q->client_address_id);
+        $this->assertSame('45 Annex Rd, Makati', $q->delivery_address);
+    }
+
+    public function test_new_address_without_save_is_only_used_on_the_quote(): void
+    {
+        $this->actingAs($this->admin)->post('/quotations', [
+            'client_id' => $this->client->id,
+            'delivery_address' => 'One-off site',
+            'start_date' => '2027-01-01', 'end_date' => '2027-01-02',
+            'items' => [['product_id' => $this->single->id, 'quantity' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $this->client->addresses()->count());
+        $this->assertNull(Quotation::first()->client_address_id);
+        $this->assertSame('One-off site', Quotation::first()->delivery_address);
+    }
+
+    public function test_saving_a_new_address_needs_the_address_text(): void
+    {
+        $this->actingAs($this->admin)->post('/quotations', [
+            'client_id' => $this->client->id,
+            'save_address' => '1',
+            'start_date' => '2027-01-01', 'end_date' => '2027-01-02',
+            'items' => [['product_id' => $this->single->id, 'quantity' => 1]],
+        ])->assertSessionHasErrors('delivery_address');
+    }
+
+    public function test_another_clients_address_is_ignored(): void
+    {
+        $other = Client::create(['name' => 'Other', 'is_active' => true]);
+        $foreign = $other->addresses()->create(['label' => 'X', 'address' => 'Elsewhere', 'is_default' => true]);
+
+        $this->actingAs($this->admin)->post('/quotations', [
+            'client_id' => $this->client->id,
+            'client_address_id' => $foreign->id,
+            'start_date' => '2027-01-01', 'end_date' => '2027-01-02',
+            'items' => [['product_id' => $this->single->id, 'quantity' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull(Quotation::first()->client_address_id);
+    }
+
     public function test_manual_price_is_kept_and_flagged(): void
     {
         $q = $this->quote(10, '2027-01-01', '2027-01-02', price: '99');
@@ -362,6 +425,29 @@ class QuotationTest extends TestCase
         // Documents are locked once the booking is cancelled.
         $this->post("/quotations/{$q->id}/status", ['action' => 'cancel']);
         $this->put("/quotations/{$q->id}/documents", ['po_number' => 'X', 'so_number' => 'Y'])->assertForbidden();
+    }
+
+    public function test_list_can_be_sorted_by_each_column(): void
+    {
+        $small = $this->quote(2, '2027-03-01', '2027-03-01');   // 2 beds, latest start
+        $big = $this->quote(9, '2027-01-01', '2027-01-01');     // 9 beds, earliest start
+        $other = Client::create(['name' => 'Alpha Inn', 'is_active' => true]);
+        $alpha = $this->quote(5, '2027-02-01', '2027-02-01');
+        $alpha->update(['client_id' => $other->id, 'status' => 'sent']);
+
+        $order = fn (string $sort, string $dir) => $this->actingAs($this->admin)
+            ->get("/quotations?sort={$sort}&dir={$dir}")->assertOk()
+            ->viewData('quotations')->pluck('id')->all();
+
+        $this->assertSame([$big->id, $alpha->id, $small->id], $order('beds', 'desc'));
+        $this->assertSame([$small->id, $alpha->id, $big->id], $order('total', 'asc'));
+        $this->assertSame([$big->id, $alpha->id, $small->id], $order('rental', 'asc'));
+        $this->assertSame($alpha->id, $order('client', 'asc')[0]);            // Alpha Inn before Grand Bay
+        $this->assertSame($alpha->id, $order('status', 'desc')[0]);           // Sent after Draft in the workflow
+        $this->assertSame([$alpha->id, $big->id, $small->id], $order('quote_no', 'desc'));
+
+        // Unknown values fall back to newest first.
+        $this->assertSame([$alpha->id, $big->id, $small->id], $order('nope; drop', 'sideways'));
     }
 
     private function quote(int $qty, string $start, string $end, ?string $price = null): Quotation

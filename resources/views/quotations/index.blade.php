@@ -102,6 +102,26 @@
                 </div>
             </details>
 
+            {{-- Keep the chosen sort when filters change. On phones (no column headers) pick it here. --}}
+            <input type="hidden" name="sort" value="{{ $sort }}">
+            <input type="hidden" name="dir" value="{{ $dir }}">
+            <label class="lg:hidden">
+                <span class="sr-only">Sort by</span>
+                <select onchange="const [s, d] = this.value.split(':'); this.form.elements.sort.value = s; this.form.elements.dir.value = d; this.form.requestSubmit()"
+                        class="rounded-xl border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand">
+                    @foreach (\App\Http\Controllers\QuotationController::SORTS as $key => [$label])
+                        @foreach (['asc', 'desc'] as $d)
+                            @php($dirLabel = match ($key) {
+                                'client', 'status', 'quote_no' => $d === 'asc' ? 'A–Z' : 'Z–A',
+                                'rental', 'created' => $d === 'asc' ? 'oldest first' : 'newest first',
+                                default => $d === 'asc' ? 'low to high' : 'high to low',
+                            })
+                            <option value="{{ $key }}:{{ $d }}" @selected($sort === $key && $dir === $d)>Sort: {{ $label }} ({{ $dirLabel }})</option>
+                        @endforeach
+                    @endforeach
+                </select>
+            </label>
+
             <button type="submit" class="sr-only">Search</button>
 
             @if ($hasFilters)
@@ -127,19 +147,19 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Quote No</th>
-                        <th>Client</th>
-                        <th>Rental dates</th>
-                        <th class="text-right">Beds</th>
-                        <th class="text-right">Total</th>
-                        <th>Status</th>
-                        <th>Created</th>
+                        <x-sort-th column="quote_no" :sort="$sort" :dir="$dir" first="desc">Quote No</x-sort-th>
+                        <x-sort-th column="client" :sort="$sort" :dir="$dir">Client</x-sort-th>
+                        <x-sort-th column="rental" :sort="$sort" :dir="$dir">Rental dates</x-sort-th>
+                        <x-sort-th column="beds" :sort="$sort" :dir="$dir" first="desc" align="right">Beds</x-sort-th>
+                        <x-sort-th column="total" :sort="$sort" :dir="$dir" first="desc" align="right">Total</x-sort-th>
+                        <x-sort-th column="status" :sort="$sort" :dir="$dir">Status</x-sort-th>
+                        <x-sort-th column="created" :sort="$sort" :dir="$dir" first="desc">Created</x-sort-th>
                         <th class="text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($quotations as $q)
-                        <tr>
+                        <tr class="group/row">
                             <td><a href="{{ route('quotations.show', $q) }}" class="font-mono text-sm font-medium hover:text-brand-dark">{{ $q->quote_no }}</a>
                                 @if ($q->po_number)<p class="whitespace-nowrap text-xs text-muted">P.O. {{ $q->po_number }} · S.O. {{ $q->so_number }}</p>@endif
                             </td>
@@ -153,21 +173,33 @@
                             <td><x-badge :color="$q->statusColor()">{{ $q->statusLabel() }}</x-badge></td>
                             <td class="whitespace-nowrap text-muted">{{ $q->created_at->format('M d, Y') }}</td>
                             <td>
-                                <div class="flex items-center justify-end gap-1.5">
-                                    <a href="{{ route('quotations.show', $q) }}"
-                                       class="inline-flex items-center gap-1.5 rounded-lg bg-brand/10 px-3 py-1.5 text-xs font-medium text-brand-dark transition hover:bg-brand hover:text-white dark:text-brand dark:hover:text-white">
-                                        <x-icon name="eye" class="size-4" /> View
-                                    </a>
-                                    @if ($q->isEditable() && auth()->user()->can('office'))
-                                        <a href="{{ route('quotations.edit', $q) }}" title="Edit"
-                                           class="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-lavender/15 hover:text-indigo dark:hover:text-lavender">
-                                            <x-icon name="pencil" class="size-4" />
+                                {{-- Hover the row to show View / Edit / Print. Click "⋯" to keep them shown; click it again (or elsewhere) to hide. --}}
+                                <div data-row-actions class="group/actions flex items-center justify-end gap-1.5">
+                                    @php($actionBtn = 'grid size-8 place-items-center rounded-lg border border-line bg-surface text-muted transition')
+                                    <div class="pointer-events-none flex translate-x-1 items-center gap-1.5 opacity-0 transition duration-150
+                                                group-hover/row:pointer-events-auto group-hover/row:translate-x-0 group-hover/row:opacity-100
+                                                group-data-[open]/actions:pointer-events-auto group-data-[open]/actions:translate-x-0 group-data-[open]/actions:opacity-100">
+                                        <a href="{{ route('quotations.show', $q) }}" title="View" aria-label="View {{ $q->quote_no }}"
+                                           class="{{ $actionBtn }} hover:border-brand hover:bg-brand hover:text-white">
+                                            <x-icon name="eye" class="size-4" />
                                         </a>
-                                    @endif
-                                    <a href="{{ route('quotations.print', $q) }}" target="_blank" title="Print / PDF"
-                                       class="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-panel hover:text-ink">
-                                        <x-icon name="printer" class="size-4" />
-                                    </a>
+                                        @if ($q->isEditable() && auth()->user()->can('office'))
+                                            <a href="{{ route('quotations.edit', $q) }}" title="Edit" aria-label="Edit {{ $q->quote_no }}"
+                                               class="{{ $actionBtn }} hover:border-indigo hover:bg-indigo hover:text-white">
+                                                <x-icon name="pencil" class="size-4" />
+                                            </a>
+                                        @endif
+                                        <a href="{{ route('quotations.print', $q) }}" target="_blank" title="Print / PDF" aria-label="Print {{ $q->quote_no }}"
+                                           class="{{ $actionBtn }} hover:border-ink hover:bg-ink hover:text-surface">
+                                            <x-icon name="printer" class="size-4" />
+                                        </a>
+                                    </div>
+                                    <button type="button" data-row-actions-toggle aria-expanded="false" title="Keep actions shown"
+                                            aria-label="Actions for {{ $q->quote_no }}"
+                                            class="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-panel hover:text-ink
+                                                   group-data-[open]/actions:bg-brand/10 group-data-[open]/actions:text-brand-dark">
+                                        <x-icon name="dots" class="size-5" />
+                                    </button>
                                 </div>
                             </td>
                         </tr>

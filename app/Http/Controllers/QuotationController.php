@@ -28,6 +28,37 @@ class QuotationController extends Controller
         private readonly BedTracking $tracking,
     ) {}
 
+    /** Sortable columns on the list: key => [label, first direction when clicked]. */
+    public const SORTS = [
+        'quote_no' => ['Quote No', 'desc'],
+        'client' => ['Client', 'asc'],
+        'rental' => ['Rental dates', 'asc'],
+        'beds' => ['Beds', 'desc'],
+        'total' => ['Total', 'desc'],
+        'status' => ['Status', 'asc'],
+        'created' => ['Created', 'desc'],
+    ];
+
+    /**
+     * Order the list. Uses columns or sub-queries (never select aliases), because the paginator
+     * first reads only the ids of the page with this same ORDER BY. The id is the tie-breaker.
+     */
+    private function applySort(\Illuminate\Database\Eloquent\Builder $query, string $sort, string $dir): void
+    {
+        match ($sort) {
+            'quote_no' => $query->orderBy('number_year', $dir)->orderBy('number_seq', $dir),
+            'client' => $query->orderBy(Client::select('name')->whereColumn('clients.id', 'quotations.client_id'), $dir),
+            'rental' => $query->orderBy('start_date', $dir)->orderBy('end_date', $dir),
+            'beds' => $query->orderBy(\App\Models\QuotationItem::selectRaw('COALESCE(SUM(quantity), 0)')->whereColumn('quotation_id', 'quotations.id'), $dir),
+            'total' => $query->orderBy('total', $dir),
+            // Workflow order (Draft, Sent, Accepted, …), not alphabetical.
+            'status' => $query->orderByRaw('CASE status '.collect(array_keys(Quotation::STATUSES))
+                ->map(fn ($status, $i) => "WHEN '{$status}' THEN {$i}")->implode(' ').' ELSE 99 END '.$dir),
+            default => $query->orderBy('created_at', $dir),
+        };
+        $query->orderBy('id', $dir);
+    }
+
     public function index(Request $request): View
     {
         $statuses = array_values(array_intersect(
@@ -36,6 +67,8 @@ class QuotationController extends Controller
         ));
         [$from, $to, $dateLabel] = $this->dateRange($request);
         $dateField = $request->input('date_field') === 'rental' ? 'rental' : 'created';
+        $sort = array_key_exists($request->input('sort'), self::SORTS) ? $request->input('sort') : 'created';
+        $dir = $request->input('dir') === 'asc' ? 'asc' : ($request->input('dir') === 'desc' ? 'desc' : self::SORTS[$sort][1]);
 
         $quotations = Quotation::query()
             ->with('client')
@@ -55,7 +88,7 @@ class QuotationController extends Controller
                 // Plain comparisons (no DATE()) so the indexes are used.
                 ? $q->where('start_date', '<', $to->copy()->addDay()->toDateString())->where('end_date', '>=', $from->toDateString())
                 : $q->where('created_at', '>=', $from->copy()->startOfDay())->where('created_at', '<', $to->copy()->addDay()->startOfDay()))
-            ->latest()->orderByDesc('id')
+            ->tap(fn ($q) => $this->applySort($q, $sort, $dir))
             ->fastPaginate();
 
         // Tab counts read the whole table, so they are cached; any change to a quotation clears them.
@@ -66,7 +99,7 @@ class QuotationController extends Controller
             return $counts->all();
         }));
 
-        return view('quotations.index', compact('quotations', 'counts', 'statuses', 'from', 'to', 'dateLabel', 'dateField'));
+        return view('quotations.index', compact('quotations', 'counts', 'statuses', 'from', 'to', 'dateLabel', 'dateField', 'sort', 'dir'));
     }
 
     /**
@@ -257,7 +290,7 @@ class QuotationController extends Controller
 
         return response()->json([
             'tier' => $client->pricingTier?->is_active ? $client->pricingTier->name.' · '.$client->pricingTier->ruleLabel() : null,
-            'addresses' => $client->addresses->map->only(['id', 'label', 'address', 'is_default'])->values(),
+            'addresses' => $client->addresses->map->only(['id', 'label', 'address', 'contact_person', 'phone', 'is_default'])->values(),
             'payment_terms' => $client->payment_terms,
             'term_days' => $client->term_days,
             'terms' => $client->terms,
@@ -506,7 +539,11 @@ class QuotationController extends Controller
         return $request->validate([
             'client_id' => ['required', 'integer', 'exists:clients,id'],
             'client_address_id' => ['nullable', 'integer'],
-            'delivery_address' => ['nullable', 'string', 'max:1000'],
+            'delivery_address' => ['nullable', 'required_if_accepted:save_address', 'string', 'max:1000'],
+            'save_address' => ['nullable', 'boolean'],
+            'new_address_label' => ['nullable', 'string', 'max:100'],
+            'new_address_contact' => ['nullable', 'string', 'max:255'],
+            'new_address_phone' => ['nullable', 'string', 'max:50'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'valid_until' => ['nullable', 'date'],
@@ -529,6 +566,7 @@ class QuotationController extends Controller
             'addons.*.unit_price' => ['required', 'numeric', 'min:0', 'max:9999999999'],
         ], [
             'items.required' => 'Add at least one bed line.',
+            'delivery_address.required_if_accepted' => 'Type the new address to save it to the client.',
             'items.*.product_id.distinct' => 'Each product can only appear once. Increase the quantity instead.',
             'end_date.after_or_equal' => 'End date must be the same as or after the start date.',
             'addons.*.name.required' => 'Each add-on needs a name.',

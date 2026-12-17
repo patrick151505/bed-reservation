@@ -66,6 +66,32 @@
         </form>
 
         @include('login-logs._recent', ['title' => 'Your recent sign-ins', 'logins' => $logins])
+
+        {{-- Devices where "Keep me logged in" was ticked and a PIN was set --}}
+        <div class="card lg:col-span-2">
+            <h2 class="font-semibold">Devices with PIN</h2>
+            <p class="mb-4 text-xs text-muted">These devices log in with your 6-digit PIN. Remove one you don't use or don't recognise; it will need your password next time. Changing your password removes the others.</p>
+            @forelse ($devices as $device)
+                <div class="flex flex-wrap items-center gap-3 border-t border-line py-3 first-of-type:border-t-0">
+                    <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-panel text-muted"><x-icon name="lock" class="size-4" /></span>
+                    <div class="min-w-0 flex-1 text-sm">
+                        <p class="font-medium">{{ $device->device() }}
+                            @if ($device->id === $currentDevice)<x-badge color="green" class="ml-1">This device</x-badge>@endif
+                        </p>
+                        <p class="text-xs text-muted">
+                            Last used {{ $device->last_used_at?->diffForHumans() ?? 'not yet' }} · {{ $device->ip }} ·
+                            PIN works until {{ $device->expires_at->format('M d, Y') }}
+                        </p>
+                    </div>
+                    <form method="POST" action="{{ route('pin.devices.destroy', $device) }}" onsubmit="return confirm('Remove this device? It will need your password next time.')">
+                        @csrf @method('DELETE')
+                        <button class="btn-secondary px-3 py-2 text-xs text-coral">Remove</button>
+                    </form>
+                </div>
+            @empty
+                <p class="rounded-xl bg-panel px-4 py-5 text-center text-sm text-muted">No devices yet. Tick <b>Keep me logged in</b> when you log in to set a PIN for that device.</p>
+            @endforelse
+        </div>
     </div>
     <p class="mt-4 text-xs text-muted">See a sign-in that wasn't you? Change your password now and tell an admin.</p>
 </x-layouts.app>

@@ -22,6 +22,9 @@ Route::redirect('/', '/dashboard');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    // "Keep me logged in" devices: log in with the 6-digit PIN, or forget this device.
+    Route::post('/login/pin', [\App\Http\Controllers\Auth\PinController::class, 'unlock'])->middleware('throttle:pin')->name('pin.unlock');
+    Route::post('/login/pin/forget', [\App\Http\Controllers\Auth\PinController::class, 'forget'])->name('pin.forget');
 });
 
 // Invite links (no email is sent: an admin copies the link and shares it). Open to people not signed in yet.
@@ -30,9 +33,20 @@ Route::middleware('throttle:invite')->group(function () {
     Route::post('/invite/{token}', [\App\Http\Controllers\Auth\InviteController::class, 'store'])->name('invite.store');
 });
 
-Route::middleware(['auth', 'throttle:app'])->group(function () {
+Route::middleware(['auth', 'throttle:app', \App\Http\Middleware\RequirePinSetup::class, \App\Http\Middleware\AutoLock::class])->group(function () {
     // ---- Every role (admin, staff, warehouse) ----
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Set a PIN right after a "Keep me logged in" login; remove remembered devices from the profile.
+    Route::get('/pin/setup', [\App\Http\Controllers\Auth\PinController::class, 'setup'])->name('pin.setup');
+    Route::post('/pin/setup', [\App\Http\Controllers\Auth\PinController::class, 'store'])->middleware('throttle:password')->name('pin.store');
+    Route::post('/pin/skip', [\App\Http\Controllers\Auth\PinController::class, 'skip'])->name('pin.skip');
+    // Auto-lock after the idle minutes set on the Settings page.
+    Route::post('/lock', [\App\Http\Controllers\Auth\LockController::class, 'lock'])->name('lock.lock');
+    Route::get('/lock', [\App\Http\Controllers\Auth\LockController::class, 'show'])->name('lock.show');
+    Route::post('/lock/unlock', [\App\Http\Controllers\Auth\LockController::class, 'unlock'])->middleware('throttle:pin')->name('lock.unlock');
+    Route::post('/activity', [\App\Http\Controllers\Auth\LockController::class, 'activity'])->name('lock.activity');
+    Route::delete('/profile/devices/{device}', [\App\Http\Controllers\Auth\PinController::class, 'destroy'])->name('pin.devices.destroy');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/availability', [AvailabilityController::class, 'index'])->name('availability.index');

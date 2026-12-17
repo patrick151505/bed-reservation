@@ -139,20 +139,20 @@
                 </p>
             </div>
 
-            <div class="flex shrink-0 items-center gap-3 sm:gap-5">
+            <div class="flex shrink-0 items-center gap-1 sm:gap-3">
                 @can('office')
-                <a href="{{ route('quotations.create') }}" class="hidden items-center gap-2 rounded-xl bg-surface px-4 py-2 text-xs font-medium text-ink shadow-sm transition hover:text-brand-dark sm:inline-flex">
+                <a href="{{ route('quotations.create') }}" class="hidden h-9 items-center gap-2 rounded-xl bg-surface px-4 text-xs font-medium leading-none text-ink shadow-sm transition hover:text-brand-dark sm:inline-flex">
                     New Quotation <x-icon name="arrow-right" class="size-4" />
                 </a>
                 @endcan
 
-                <button type="button" data-theme-toggle class="text-muted transition hover:text-ink"
+                <button type="button" data-theme-toggle class="grid size-9 place-items-center text-muted transition hover:text-ink"
                         title="Toggle dark mode" aria-label="Toggle dark mode">
                     <x-icon name="moon" class="size-6 dark:hidden" />
                     <x-icon name="sun" class="hidden size-6 dark:block" />
                 </button>
 
-                <button type="button" data-layout-toggle class="hidden text-muted transition hover:text-ink lg:block"
+                <button type="button" data-layout-toggle class="hidden size-9 place-items-center text-muted transition hover:text-ink lg:grid"
                         title="Toggle fullscreen layout" aria-label="Toggle fullscreen layout">
                     <x-icon name="expand" class="size-6 [.layout-full_&]:hidden" />
                     <x-icon name="collapse" class="hidden size-6 [.layout-full_&]:block" />
@@ -162,7 +162,7 @@
 
                 {{-- User menu --}}
                 <details class="relative">
-                    <summary class="flex cursor-pointer list-none items-center gap-2">
+                    <summary class="flex h-9 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
                         <x-avatar :user="auth()->user()" />
                     </summary>
                     <div class="absolute right-0 z-20 mt-3 w-56 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface p-2 shadow-[var(--shadow-soft)]">
@@ -210,5 +210,18 @@
 @if (session()->pull('show_attention'))
     @include('notifications._login-popup')
 @endif
+@auth
+    @php($lockMinutes = \App\Http\Controllers\Auth\LockController::minutes())
+    @if ($lockMinutes > 0)
+        {{-- Auto-lock: shown over the page after the idle minutes (Settings). The page underneath is kept. --}}
+        <div data-auto-lock data-minutes="{{ $lockMinutes }}" data-lock-url="{{ route('lock.lock') }}"
+             data-activity-url="{{ route('lock.activity') }}" data-login-url="{{ route('login') }}"
+             class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#f8ecec]/80 p-4 backdrop-blur-2xl" role="dialog" aria-modal="true" aria-label="Screen locked">
+            <div class="w-full max-w-md rounded-[28px] border border-white/70 bg-[#fffbfa] px-7 py-9 shadow-[0_20px_50px_-20px_rgba(170,40,45,0.3)] sm:px-10">
+                @include('auth._lock-form', ['user' => auth()->user(), 'usesPin' => (bool) \App\Http\Controllers\Auth\LockController::device(request()), 'minutes' => $lockMinutes])
+            </div>
+        </div>
+    @endif
+@endauth
 </body>
 </html>

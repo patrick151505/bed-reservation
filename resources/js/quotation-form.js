@@ -21,8 +21,13 @@ export function initQuotationForm(root) {
     const els = {
         client: $('[data-client]'),
         tier: $('[data-client-tier]'),
-        address: $('[data-address]'),
+        addressCards: $('[data-address-cards]'),
+        addressHint: $('[data-address-hint]'),
+        newAddress: $('[data-new-address]'),
         addressText: $('[data-address-text]'),
+        saveAddress: $('[data-save-address]'),
+        saveAddressToggle: $('[data-save-address-toggle]'),
+        saveAddressFields: $('[data-save-address-fields]'),
         start: $('[data-start]'),
         end: $('[data-end]'),
         days: $('[data-days]'),
@@ -210,10 +215,10 @@ export function initQuotationForm(root) {
 
     async function loadClient() {
         const id = els.client.value;
-        els.address.innerHTML = '<option value="">— Type address manually —</option>';
         els.tier.classList.add('hidden');
         addresses = [];
         if (!id) {
+            renderAddressCards(null);
             prices = {};
             clientTerms = null;
             termFields().forEach(([field, key]) => updateTermsHint(field, key));
@@ -231,13 +236,7 @@ export function initQuotationForm(root) {
             els.tier.classList.remove('hidden');
         }
 
-        const keepId = firstClientLoad ? config.addressId : null;
-        data.addresses.forEach((a) => {
-            const selected = keepId ? String(a.id) === String(keepId) : a.is_default;
-            els.address.insertAdjacentHTML('beforeend',
-                `<option value="${a.id}" ${selected ? 'selected' : ''}>${esc(a.label)}</option>`);
-        });
-        if (!firstClientLoad || !els.addressText.value.trim()) syncAddressText();
+        renderAddressCards(pickAddress());
 
         // Client terms: fill only fields the user hasn't typed in. Typed text is never overwritten.
         clientTerms = { payment_terms: data.payment_terms ?? '', terms: data.terms ?? '' };
@@ -280,9 +279,62 @@ export function initQuotationForm(root) {
         }
     }
 
-    function syncAddressText() {
-        const found = addresses.find((a) => String(a.id) === els.address.value);
-        if (found) els.addressText.value = found.address;
+    // ---------- delivery location ----------
+    // Which card starts selected: the saved one on edit (unless its text was changed for this quote),
+    // a typed address after a validation error, otherwise the client's default address.
+    function pickAddress() {
+        const typed = els.addressText.value.trim();
+        if (firstClientLoad) {
+            const kept = addresses.find((a) => String(a.id) === String(config.addressId));
+            if (kept && (!typed || typed === kept.address.trim())) return kept.id;
+            if (typed) return '';
+        }
+        return (addresses.find((a) => a.is_default) ?? addresses[0])?.id ?? '';
+    }
+
+    function renderAddressCards(selectedId) {
+        const card = (value, checked, body) => `
+            <label class="flex cursor-pointer gap-3 rounded-xl border border-line p-3.5 text-sm transition hover:border-brand/40 has-[:checked]:border-brand has-[:checked]:bg-brand/5">
+                <input type="radio" name="client_address_id" value="${value}" data-address-radio ${checked ? 'checked' : ''} class="mt-0.5 size-4 shrink-0 accent-brand">
+                <span class="min-w-0 flex-1">${body}</span>
+            </label>`;
+
+        const saved = addresses.map((a) => card(a.id, String(a.id) === String(selectedId), `
+            <span class="flex items-center gap-2 font-medium">${esc(a.label)}
+                ${a.is_default ? '<span class="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand-dark">Default</span>' : ''}</span>
+            <span class="mt-1 block whitespace-pre-line text-muted">${esc(a.address)}</span>
+            ${a.contact_person || a.phone ? `<span class="mt-1 block text-xs text-muted">${esc([a.contact_person, a.phone].filter(Boolean).join(' · '))}</span>` : ''}
+            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address)}" target="_blank" rel="noopener"
+               class="mt-1.5 inline-block text-xs font-medium text-brand-dark hover:underline">View on map ↗</a>`));
+
+        const other = card('', selectedId === '' || selectedId === null, `
+            <span class="block font-medium">+ New address</span>
+            <span class="mt-1 block text-muted">Deliver somewhere else${els.client.value ? '; you can save it to the client' : ''}.</span>`);
+
+        els.addressCards.innerHTML = saved.join('') + other;
+        els.addressHint.textContent = !els.client.value
+            ? 'Select a client to see their saved addresses, or type a new one below.'
+            : (addresses.length ? 'Pick one of the client\'s saved addresses, or add a new one.' : 'This client has no saved addresses yet. Type one below and tick "Save" to keep it.');
+        onAddressChange();
+    }
+
+    function onAddressChange() {
+        const id = $('[data-address-radio]:checked')?.value ?? '';
+        const found = addresses.find((a) => String(a.id) === id);
+        const isNew = !found;
+
+        if (found) {
+            els.addressText.value = found.address;
+        } else if (els.newAddress.dataset.wasSaved) {
+            // Switching from a saved card to "New address": start with an empty box.
+            els.addressText.value = '';
+        }
+        els.newAddress.dataset.wasSaved = found ? '1' : '';
+        els.newAddress.classList.toggle('hidden', !isNew);
+        // The textarea still posts while hidden, so a saved card also sends its address text.
+        els.saveAddressToggle.classList.toggle('hidden', !els.client.value);
+        if (!isNew || !els.client.value) els.saveAddress.checked = false;
+        els.saveAddressFields.classList.toggle('hidden', !els.saveAddress.checked);
     }
 
     function refreshPrices() {
@@ -303,7 +355,8 @@ export function initQuotationForm(root) {
     $('[data-add-addon]').addEventListener('click', () => { const row = addAddon(); $('[data-addon-select]', row).focus(); recalc(); });
 
     els.client.addEventListener('change', loadClient);
-    els.address.addEventListener('change', syncAddressText);
+    els.addressCards.addEventListener('change', onAddressChange);
+    els.saveAddress.addEventListener('change', onAddressChange);
     [els.start, els.end].forEach((el) => el.addEventListener('change', () => { recalc(); refreshAvailability(); }));
 
     root.addEventListener('click', (e) => {
@@ -356,6 +409,7 @@ export function initQuotationForm(root) {
     if (els.client.value) {
         loadClient();
     } else {
+        renderAddressCards(null);
         termFields().forEach(([field, key]) => {
             if (field.value.trim()) field.dataset.edited = '1';
             updateTermsHint(field, key);

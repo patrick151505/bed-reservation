@@ -7,6 +7,22 @@
 
 return [
     [
+        'version' => '1.12.0',
+        'date' => '2026-12-17',
+        'title' => 'Easier delivery location',
+        'changes' => [
+            ['improved', 'Delivery location on a quotation is now a set of cards instead of a dropdown: each of the client\'s saved addresses shows its label, full address, contact person, phone and a map link. The default address is picked for you.'],
+            ['new', 'Pick "+ New address" to deliver somewhere else. Tick "Save this address to the client" (with a label, contact person and phone) and it is added to the client\'s addresses for future quotes.'],
+            ['fixed', 'The top bar buttons (New Quotation, dark mode, fullscreen, notifications, your photo) are now the same height and line up.'],
+            ['improved', 'Quotations list: point at a row to show its View, Edit and Print buttons. Click the "⋯" button to keep them shown; click it again, click elsewhere or press Esc to hide them.'],
+            ['new', 'Quotations list: click a column title (Quote No, Client, Rental dates, Beds, Total, Status, Created) to sort by it; click again to flip the order. An arrow shows the current sort. On phones, use the "Sort" dropdown. Filters and search keep the chosen sort.'],
+            ['new', 'Log in with a PIN: tick "Keep me logged in", log in with your password, then set a 6-digit PIN for that device. Next time the login page just asks for the PIN ("Use password instead" is still there). A PIN works for 30 days.'],
+            ['new', 'For safety: 5 wrong PINs forget the device, changing your password or being deactivated turns PINs off, and easy PINs like 111111 or 123456 are not allowed. Profile ▸ Devices with PIN lists your devices so you can remove one.'],
+            ['new', 'Auto-lock: after 5 minutes with no mouse, keyboard, scroll or touch activity, the screen locks and you type your 6-digit PIN (or your password, on a device without a PIN) to carry on. Unsaved work on the page is kept, and all open tabs lock and unlock together. 5 wrong tries log you out.'],
+            ['new', 'Settings ▸ Security: choose how many minutes before the screen locks (0 turns auto-lock off).'],
+        ],
+    ],
+    [
         'version' => '1.11.0',
         'date' => '2026-12-16',
         'title' => 'Easier quotation page',

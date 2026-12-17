@@ -12,7 +12,10 @@ class SettingsController extends Controller
 {
     public function edit(): View
     {
-        return view('settings.edit', ['notifications' => Notifications::settings()]);
+        return view('settings.edit', [
+            'notifications' => Notifications::settings(),
+            'autoLockMinutes' => \App\Http\Controllers\Auth\LockController::minutes(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -31,7 +34,13 @@ class SettingsController extends Controller
                 }
             }
         }
+        $rules['auto_lock_minutes'] = ['nullable', 'integer', 'min:0', 'max:240'];
+        $messages['auto_lock_minutes.*'] = 'Auto-lock: enter minutes from 1 to 240, or 0 to turn it off.';
         $request->validate($rules, $messages);
+
+        if ($request->filled('auto_lock_minutes')) {
+            Setting::put('auto_lock_minutes', (int) $request->input('auto_lock_minutes'));
+        }
 
         $saved = [];
         foreach (Notifications::TYPES as $key => [, , , $days, , $single]) {

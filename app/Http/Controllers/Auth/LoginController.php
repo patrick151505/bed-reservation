@@ -17,9 +17,12 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        // A remembered device asks only for its PIN (unless "Use password instead" was clicked).
+        $device = $request->boolean('password') ? null : \App\Models\TrustedDevice::fromRequest($request);
+
+        return view('auth.login', ['device' => $device]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -49,7 +52,8 @@ class LoginController extends Controller
 
         // Only active accounts may sign in.
         // Emails are stored lower-case, so "Boss@Example.com" signs in too.
-        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password'], 'is_active' => true], $request->boolean('remember'))) {
+        // "Keep me logged in" no longer uses a silent remember cookie: the user sets a PIN for this device instead.
+        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password'], 'is_active' => true])) {
             RateLimiter::hit($throttleKey, $limits['account_decay']);
             RateLimiter::hit($ipKey, $limits['ip_decay']);
             // Right password on a deactivated account is logged separately (the message stays the same).
@@ -69,6 +73,12 @@ class LoginController extends Controller
         LoginLog::record('success', $request, $request->user());
 
         $request->user()->forceFill(['last_login_at' => now()])->save();
+
+        if ($request->boolean('remember')) {
+            $request->session()->put(PinController::SETUP_PENDING, true);
+
+            return redirect()->route('pin.setup');
+        }
 
         return redirect()->intended(route('dashboard'));
     }

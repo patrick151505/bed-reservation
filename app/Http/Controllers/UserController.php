@@ -154,6 +154,7 @@ class UserController extends Controller
     private function signOutEverywhere(User $user): void
     {
         $user->forceFill(['remember_token' => Str::random(60)])->save();
+        $user->trustedDevices()->delete(); // PIN logins stop working too
         $table = config('session.table', 'sessions');
         if (\Illuminate\Support\Facades\Schema::hasTable($table)) {
             DB::table($table)->where('user_id', $user->id)->delete();

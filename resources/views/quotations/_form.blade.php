@@ -64,15 +64,34 @@
                     <p data-client-tier class="mt-1.5 hidden text-xs text-brand-dark"></p>
                 </div>
 
-                <div>
-                    <label for="client_address_id" class="mb-1.5 block text-sm font-medium">Delivery location</label>
-                    <select id="client_address_id" name="client_address_id" data-address class="input">
-                        <option value="">— Type address manually —</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="delivery_address" class="mb-1.5 block text-sm font-medium">Delivery address</label>
-                    <textarea id="delivery_address" name="delivery_address" rows="2" data-address-text class="input resize-y">{{ old('delivery_address', $quotation->delivery_address) }}</textarea>
+                {{-- Delivery location: the client's saved addresses as cards, plus "New address". --}}
+                <div class="md:col-span-2">
+                    <p class="mb-1.5 text-sm font-medium">Delivery location</p>
+                    <p data-address-hint class="mb-2 text-xs text-muted">Select a client to see their saved addresses, or type a new one below.</p>
+                    <div data-address-cards class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+                    <div data-new-address class="mt-3 space-y-3 rounded-xl border border-dashed border-line p-4">
+                        <div>
+                            <label for="delivery_address" class="mb-1.5 block text-sm font-medium">New delivery address</label>
+                            <textarea id="delivery_address" name="delivery_address" rows="2" data-address-text
+                                      placeholder="Street, building, barangay, city"
+                                      class="input resize-y @error('delivery_address') border-coral @enderror">{{ old('delivery_address', $quotation->delivery_address) }}</textarea>
+                            @error('delivery_address')<p class="mt-1.5 text-xs text-coral">{{ $message }}</p>@enderror
+                        </div>
+
+                        <label data-save-address-toggle class="flex cursor-pointer items-center gap-2 text-sm">
+                            <input type="checkbox" name="save_address" value="1" data-save-address class="size-4 rounded border-line accent-brand" @checked(old('save_address'))>
+                            Save this address to the client for future quotes
+                        </label>
+
+                        <div data-save-address-fields class="hidden">
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <x-form.input name="new_address_label" label="Label" placeholder="e.g. Annex Building" />
+                                <x-form.input name="new_address_contact" label="Contact person" />
+                                <x-form.input name="new_address_phone" label="Phone" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <x-form.input name="start_date" label="Start date" type="date" :value="$quotation->start_date?->toDateString()" required data-start />

@@ -95,6 +95,12 @@ class User extends Authenticatable
 
     /** Two-letter initials for the avatar bubble. */
     /** URL of the profile photo (with a version so a new photo isn't cached), or null. */
+    /** Browsers where this user set a PIN with "Keep me logged in". */
+    public function trustedDevices(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TrustedDevice::class);
+    }
+
     public function avatarUrl(): ?string
     {
         return $this->avatar_path ? route('users.avatar', $this).'?v='.substr(md5($this->avatar_path), 0, 8) : null;

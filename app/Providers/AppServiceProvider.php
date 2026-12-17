@@ -87,6 +87,10 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for('password', fn (\Illuminate\Http\Request $request) => $limit::perMinutes(10, $limits['password_changes'])
             ->by('password|'.$by($request))->response($respond));
 
+        // PIN logins ("Keep me logged in"): per network address. Each device is also forgotten after 5 wrong PINs.
+        \Illuminate\Support\Facades\RateLimiter::for('pin', fn (\Illuminate\Http\Request $request) => $limit::perMinute((int) config('security.pin_attempts_per_minute', 10))
+            ->by('pin|'.$request->ip())->response($respond));
+
         // Invite links are opened by people who are not signed in yet: limit per network address.
         \Illuminate\Support\Facades\RateLimiter::for('invite', fn (\Illuminate\Http\Request $request) => $request->isMethodSafe()
             ? $limit::perMinute($limits['invite_views_per_minute'] ?? 30)->by('invite|'.$request->ip())->response($respond)

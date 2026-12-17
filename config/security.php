@@ -21,6 +21,10 @@ return [
         'invite_submits' => 10,          // invite sign-up attempts per network address per 10 minutes
     ],
 
+    // "Keep me logged in": how many days a device can log in with its 6-digit PIN before the password is needed again.
+    'pin_device_days' => 30,
+    'pin_attempts_per_minute' => 10, // PIN tries per network address per minute (5 wrong on one device forgets it)
+
     // Invite links: how long a new link works (days), and when old used/expired invites are cleaned up.
     'invite_days' => 7,
     'invite_keep_days' => 90,

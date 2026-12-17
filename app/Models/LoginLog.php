@@ -20,6 +20,10 @@ class LoginLog extends Model
     public const EVENTS = [
         'success' => ['Signed in', 'green', false],
         'remember' => ['Signed in (remembered)', 'green', false],
+        'pin' => ['Signed in with PIN', 'green', false],
+        'pin_failed' => ['Wrong PIN', 'red', true],
+        'pin_locked' => ['PIN blocked: too many tries', 'amber', true],
+        'lock_out' => ['Logged out: wrong unlock tries', 'amber', true],
         'invited' => ['Joined by invite link', 'green', false],
         'logout' => ['Signed out', 'gray', false],
         'failed' => ['Failed login', 'red', true],

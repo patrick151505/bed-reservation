@@ -24,6 +24,19 @@ class QuotationCalculator
 
             $address = $client->addresses->firstWhere('id', (int) ($data['client_address_id'] ?? 0));
 
+            // "New address" with "Save to client" ticked: add it to the client's address book and use it.
+            if (! $address && ! empty($data['save_address']) && filled($data['delivery_address'] ?? null)) {
+                $address = $client->addresses()->create([
+                    'label' => filled($data['new_address_label'] ?? null)
+                        ? $data['new_address_label']
+                        : 'Address '.($client->addresses->count() + 1),
+                    'address' => trim($data['delivery_address']),
+                    'contact_person' => $data['new_address_contact'] ?? null,
+                    'phone' => $data['new_address_phone'] ?? null,
+                    'is_default' => $client->addresses->isEmpty(),
+                ]);
+            }
+
             $quotation->fill([
                 'client_id' => $client->id,
                 'client_address_id' => $address?->id,

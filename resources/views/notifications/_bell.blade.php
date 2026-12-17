@@ -4,10 +4,10 @@
 @endphp
 
 <details class="relative" data-bell>
-    <summary class="relative flex cursor-pointer list-none text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden" title="Notifications">
+    <summary class="relative grid size-9 cursor-pointer list-none place-items-center text-muted transition hover:text-ink [&::-webkit-details-marker]:hidden" title="Notifications">
         <x-icon name="bell" class="size-6" />
         @if ($noteUnread)
-            <span class="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[9px] font-semibold text-white">{{ $noteUnread > 99 ? '99+' : $noteUnread }}</span>
+            <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[9px] font-semibold text-white">{{ $noteUnread > 99 ? '99+' : $noteUnread }}</span>
         @endif
     </summary>
 

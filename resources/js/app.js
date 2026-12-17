@@ -1,6 +1,7 @@
 import './bootstrap';
 import TomSelect from 'tom-select';
 import { initQuotationForm } from './quotation-form';
+import { initAutoLock } from './auto-lock';
 
 // Searchable dropdowns: add data-searchable to any <select>. The original select keeps
 // its value and still fires "change", so existing listeners keep working.
@@ -53,6 +54,73 @@ document.querySelectorAll('[data-toggle-password]').forEach((button) => {
         button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
         button.classList.toggle('text-[#9b7fe0]', show);
     });
+});
+
+// 6-digit PIN boxes: one digit per box, moves forward/back, accepts paste, fills the hidden input.
+document.querySelectorAll('[data-pin-input]').forEach((group) => {
+    const boxes = [...group.querySelectorAll('[data-pin-digit]')];
+    const hidden = group.querySelector('[data-pin-value]');
+    const sync = () => {
+        hidden.value = boxes.map((b) => b.value).join('');
+        if (group.hasAttribute('data-autosubmit') && /^\d{6}$/.test(hidden.value)) {
+            group.closest('form')?.requestSubmit();
+        }
+    };
+    const fill = (from, digits) => {
+        digits.slice(0, boxes.length - from).forEach((d, i) => { boxes[from + i].value = d; });
+        boxes[Math.min(from + digits.length, boxes.length - 1)].focus();
+        sync();
+    };
+
+    boxes.forEach((box, i) => {
+        box.addEventListener('input', () => {
+            const digits = box.value.replace(/\D/g, '').split('');
+            box.value = '';
+            if (digits.length) fill(i, digits); else sync();
+        });
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && i > 0) {
+                boxes[i - 1].value = '';
+                boxes[i - 1].focus();
+                sync();
+                e.preventDefault();
+            } else if (e.key === 'ArrowLeft' && i > 0) {
+                boxes[i - 1].focus();
+            } else if (e.key === 'ArrowRight' && i < boxes.length - 1) {
+                boxes[i + 1].focus();
+            }
+        });
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            fill(i, (e.clipboardData?.getData('text') ?? '').replace(/\D/g, '').split(''));
+        });
+        box.addEventListener('focus', () => box.select());
+    });
+});
+
+// Table row actions: hovering the row shows them; the "⋯" button keeps them shown until it is clicked
+// again, another row's "⋯" is clicked, the user clicks elsewhere, or presses Escape.
+const closeRowActions = (except = null) => {
+    document.querySelectorAll('[data-row-actions][data-open]').forEach((box) => {
+        if (box === except) return;
+        delete box.dataset.open;
+        box.querySelector('[data-row-actions-toggle]')?.setAttribute('aria-expanded', 'false');
+    });
+};
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-row-actions-toggle]');
+    if (!toggle) {
+        if (!event.target.closest('[data-row-actions]')) closeRowActions();
+        return;
+    }
+    const box = toggle.closest('[data-row-actions]');
+    const open = !('open' in box.dataset);
+    closeRowActions(box);
+    if (open) box.dataset.open = ''; else delete box.dataset.open;
+    toggle.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeRowActions();
 });
 
 // Repeatable client address rows
@@ -490,3 +558,6 @@ document.querySelectorAll('[data-tabs]').forEach((root) => {
     const fromHash = location.hash.startsWith('#tab-') ? location.hash.slice(5) : null;
     if (fromHash) show(fromHash, false);
 });
+
+const autoLock = document.querySelector('[data-auto-lock]');
+if (autoLock) initAutoLock(autoLock);
