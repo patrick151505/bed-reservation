@@ -13,7 +13,7 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
+# /public/build is committed: the server has no Node.js, so run "npm run build" before every push.
 /public/hot
 /public/storage
 /storage/*.key
