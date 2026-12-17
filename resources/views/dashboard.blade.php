@@ -41,18 +41,21 @@
         @endif
     @endcan
     {{-- Headline KPIs --}}
-    <section @class(['grid gap-5 sm:grid-cols-2', 'xl:grid-cols-4' => $office])>
+    <section @class(['grid grid-cols-2 gap-3 sm:gap-5', 'xl:grid-cols-4' => $office])>
         @foreach ($cards as $stat)
-            <div class="{{ $stat['bg'] }} flex items-start gap-4 rounded-2xl p-5 text-white shadow-[var(--shadow-soft)]">
-                <div class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/20">
+            <div class="{{ $stat['bg'] }} flex min-w-0 items-start gap-4 rounded-2xl p-3.5 text-white shadow-[var(--shadow-soft)] sm:p-5">
+                <div class="hidden size-12 shrink-0 place-items-center rounded-xl bg-white/20 sm:grid">
                     <x-icon :name="$stat['icon']" class="size-6" />
                 </div>
-                <div class="min-w-0">
-                    <p class="text-2xl font-semibold leading-tight">{{ $stat['value'] }}</p>
-                    <p class="text-xs font-semibold uppercase tracking-wide">{{ $stat['label'] }}</p>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-2xl">{{ $stat['value'] }}</p>
+                        <x-icon :name="$stat['icon']" class="size-5 shrink-0 opacity-80 sm:hidden" />
+                    </div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wide sm:text-xs">{{ $stat['label'] }}</p>
                     <dl class="mt-2 space-y-0.5 text-[11px] opacity-90">
                         @foreach ($stat['sub'] as [$name, $count])
-                            <div class="flex gap-4"><dt class="w-20">{{ $name }}</dt><dd class="font-semibold">{{ $count }}</dd></div>
+                            <div class="flex justify-between gap-2 sm:justify-start sm:gap-4"><dt class="truncate sm:w-20">{{ $name }}</dt><dd class="shrink-0 font-semibold">{{ $count }}</dd></div>
                         @endforeach
                     </dl>
                 </div>
