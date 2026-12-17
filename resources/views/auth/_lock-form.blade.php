@@ -11,7 +11,7 @@
             <x-icon name="lock" class="size-3.5" />
         </span>
     </div>
-    <h2 class="text-2xl font-semibold tracking-tight text-[#34292b]">Screen locked</h2>
+    <h2 class="text-xl font-semibold tracking-tight text-[#34292b] sm:text-2xl">Screen locked</h2>
     <p class="mt-2 text-sm text-[#7a6a6c]">
         Hi {{ $firstName }}, the screen locked after {{ $minutes }} {{ \Illuminate\Support\Str::plural('minute', $minutes) }} with no activity.
         {{ $usesPin ? 'Enter your 6-digit PIN to continue.' : 'Enter your password to continue.' }}

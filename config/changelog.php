@@ -20,6 +20,7 @@ return [
             ['new', 'For safety: 5 wrong PINs forget the device, changing your password or being deactivated turns PINs off, and easy PINs like 111111 or 123456 are not allowed. Profile ▸ Devices with PIN lists your devices so you can remove one.'],
             ['new', 'Auto-lock: after 5 minutes with no mouse, keyboard, scroll or touch activity, the screen locks and you type your 6-digit PIN (or your password, on a device without a PIN) to carry on. Unsaved work on the page is kept, and all open tabs lock and unlock together. 5 wrong tries log you out.'],
             ['new', 'Settings ▸ Security: choose how many minutes before the screen locks (0 turns auto-lock off).'],
+            ['improved', 'Simpler login page: one centred card. The PIN boxes now fit on small phones.'],
         ],
     ],
     [

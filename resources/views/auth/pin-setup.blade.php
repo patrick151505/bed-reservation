@@ -3,7 +3,7 @@
         <span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#fde8e8] text-[#e3262b]">
             <x-icon name="lock" class="size-7" />
         </span>
-        <h2 class="text-[28px] font-semibold tracking-tight text-[#34292b]">Set a 6-digit PIN</h2>
+        <h1 class="text-xl font-semibold tracking-tight text-[#34292b] sm:text-2xl">Set a 6-digit PIN</h1>
         <p class="mt-2 text-sm text-[#7a6a6c]">
             You chose <b>Keep me logged in</b>. Next time on this device, just enter this PIN instead of your password
             (for {{ $days }} days).
