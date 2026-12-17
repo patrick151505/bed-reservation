@@ -17,27 +17,27 @@
         @endif
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl bg-panel px-5 py-4">
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div class="min-w-0 rounded-2xl bg-panel px-3.5 py-3 sm:px-5 sm:py-4">
             <p class="text-xs uppercase tracking-wide text-muted">Balance</p>
-            <p @class(['mt-1 text-2xl font-semibold', 'text-coral' => $quotation->isOverdue(), 'text-emerald-600 dark:text-emerald-300' => $quotation->balance() <= 0])>
+            <p @class(['mt-1 text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl', 'text-coral' => $quotation->isOverdue(), 'text-emerald-600 dark:text-emerald-300' => $quotation->balance() <= 0])>
                 {{ money($quotation->balance()) }}
             </p>
             <p class="mt-0.5 text-xs text-muted">of {{ money($quotation->total) }}</p>
         </div>
-        <div class="rounded-2xl bg-panel px-5 py-4">
+        <div class="min-w-0 rounded-2xl bg-panel px-3.5 py-3 sm:px-5 sm:py-4">
             <p class="text-xs uppercase tracking-wide text-muted">Paid</p>
-            <p class="mt-1 text-2xl font-semibold">{{ money($quotation->amount_paid) }}</p>
+            <p class="mt-1 text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl">{{ money($quotation->amount_paid) }}</p>
             <p class="mt-0.5 text-xs text-muted">{{ $quotation->payments->count() }} {{ \Illuminate\Support\Str::plural('payment', $quotation->payments->count()) }}</p>
         </div>
-        <div class="rounded-2xl bg-panel px-5 py-4">
+        <div class="col-span-2 min-w-0 rounded-2xl bg-panel px-3.5 py-3 sm:col-span-1 sm:px-5 sm:py-4">
             <div class="flex items-center justify-between gap-2">
                 <p class="text-xs uppercase tracking-wide text-muted">Due date</p>
                 @if ($quotation->status === 'accepted')
                     <button type="button" data-toggle="#due-date-form" class="text-xs font-medium text-brand-dark hover:underline">Change</button>
                 @endif
             </div>
-            <p @class(['mt-1 text-2xl font-semibold', 'text-coral' => $quotation->isOverdue()])>{{ $quotation->due_date?->format('M d, Y') ?? '—' }}</p>
+            <p @class(['mt-1 text-lg font-semibold sm:text-2xl', 'text-coral' => $quotation->isOverdue()])>{{ $quotation->due_date?->format('M d, Y') ?? '—' }}</p>
             <p @class(['mt-0.5 text-xs', 'font-medium text-coral' => $quotation->isOverdue(), 'text-muted' => ! $quotation->isOverdue()])>
                 @if ($quotation->balance() <= 0)
                     Fully paid

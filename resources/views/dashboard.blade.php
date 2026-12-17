@@ -64,10 +64,10 @@
     </section>
 
     {{-- Secondary KPIs --}}
-    <section class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <section class="mt-3 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-4 xl:grid-cols-3">
         @foreach ($tiles as [$label, $value, $hint, $icon, $chip, $url])
-            <a href="{{ $url }}" class="card flex items-center gap-4 !p-4 transition hover:ring-2 hover:ring-brand/30">
-                <div class="grid size-10 shrink-0 place-items-center rounded-xl {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
+            <a href="{{ $url }}" class="card flex min-w-0 items-center gap-4 !p-3.5 transition hover:ring-2 hover:ring-brand/30 sm:!p-4">
+                <div class="hidden size-10 shrink-0 place-items-center rounded-xl sm:grid {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
                 <div class="min-w-0">
                     <p class="text-lg font-semibold leading-tight">{{ $value }}</p>
                     <p class="text-xs font-medium">{{ $label }}</p>

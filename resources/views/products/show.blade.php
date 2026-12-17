@@ -11,7 +11,7 @@
         $atClientTotal = $atClients->sum('beds');
         $inWarehouses = $stocks->sum('quantity');
     @endphp
-    <section class="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+    <section class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-5">
         @foreach ([
             ['Daily rate', money($product->base_price), 'bg-lavender', 'tag'],
             ['Total owned', number_format($product->total_quantity), 'bg-indigo', 'clipboard'],
@@ -19,11 +19,11 @@
             ['Rentable', number_format($product->rentableQuantity()), 'bg-coral', 'bed'],
             ['Out at clients', number_format($atClientTotal), 'bg-brand', 'truck'],
         ] as [$label, $value, $bg, $icon])
-            <div class="{{ $bg }} flex items-center gap-4 rounded-2xl p-5 text-white shadow-[var(--shadow-soft)]">
-                <div class="grid size-12 place-items-center rounded-xl bg-white/20"><x-icon :name="$icon" class="size-6" /></div>
-                <div>
-                    <p class="text-2xl font-semibold">{{ $value }}</p>
-                    <p class="text-xs font-medium uppercase tracking-wide opacity-90">{{ $label }}</p>
+            <div class="{{ $bg }} flex min-w-0 items-center gap-4 rounded-2xl p-3.5 text-white shadow-[var(--shadow-soft)] sm:p-5 {{ $loop->last && $loop->count % 2 ? 'max-sm:col-span-2' : '' }}">
+                <div class="hidden size-12 shrink-0 place-items-center rounded-xl bg-white/20 sm:grid"><x-icon :name="$icon" class="size-6" /></div>
+                <div class="min-w-0">
+                    <p class="text-lg font-semibold leading-tight [overflow-wrap:anywhere] sm:text-2xl">{{ $value }}</p>
+                    <p class="text-[10px] font-medium uppercase tracking-wide opacity-90 sm:text-xs">{{ $label }}</p>
                 </div>
             </div>
         @endforeach

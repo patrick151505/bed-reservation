@@ -21,16 +21,16 @@
             @endif
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             @foreach ([
                 ['Remaining balance', money($balance->balance), (float) $balance->balance > 0 ? 'text-ink' : 'text-emerald-600 dark:text-emerald-300', $owing->count().' '.\Illuminate\Support\Str::plural('booking', $owing->count()).' open'],
                 ['Overdue', money($balance->overdue), (float) $balance->overdue > 0 ? 'text-coral' : 'text-muted', (float) $balance->overdue > 0 ? 'Past the due date' : 'Nothing past due'],
                 ['Total paid', money($balance->paid), 'text-ink', 'All payments received'],
                 ['Total billed', money($balance->billed), 'text-ink', 'Accepted bookings'],
             ] as [$label, $value, $tone, $hint])
-                <div class="rounded-2xl bg-panel px-5 py-4">
-                    <p class="text-xs uppercase tracking-wide text-muted">{{ $label }}</p>
-                    <p class="mt-1 text-2xl font-semibold {{ $tone }}">{{ $value }}</p>
+                <div class="min-w-0 rounded-2xl bg-panel px-3.5 py-3 sm:px-5 sm:py-4">
+                    <p class="text-[11px] uppercase tracking-wide text-muted sm:text-xs">{{ $label }}</p>
+                    <p class="mt-1 text-lg font-semibold [overflow-wrap:anywhere] sm:text-2xl {{ $tone }}">{{ $value }}</p>
                     <p class="mt-0.5 text-xs text-muted">{{ $hint }}</p>
                 </div>
             @endforeach

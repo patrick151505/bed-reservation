@@ -7,18 +7,18 @@
     </x-page-header>
 
     {{-- One card per role: how many active, and what the role may do --}}
-    <div class="mb-6 grid gap-4 md:grid-cols-3">
+    <div class="mb-6 grid grid-cols-3 gap-2.5 sm:gap-4">
         @foreach (\App\Models\User::ROLES as $key => [$label, $color, $description])
             @php $c = $counts[$key] ?? null; @endphp
             <a href="{{ route('users.index', ['role' => $role === $key ? null : $key]) }}"
-               @class(['card block p-5 transition hover:-translate-y-0.5', 'ring-2 ring-brand' => $role === $key])>
-                <div class="flex items-center justify-between">
+               @class(['card block !p-3.5 transition hover:-translate-y-0.5 sm:!p-5', 'ring-2 ring-brand' => $role === $key])>
+                <div class="flex flex-col-reverse items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
                     <x-badge :color="$color">{{ $label }}</x-badge>
-                    <span class="text-2xl font-semibold tabular-nums">{{ (int) ($c->active ?? 0) }}</span>
+                    <span class="text-xl font-semibold tabular-nums sm:text-2xl">{{ (int) ($c->active ?? 0) }}</span>
                 </div>
-                <p class="mt-2 text-xs text-muted">{{ $description }}</p>
+                <p class="mt-2 hidden text-xs text-muted sm:block">{{ $description }}</p>
                 @if (($c->total ?? 0) > ($c->active ?? 0))
-                    <p class="mt-1 text-xs text-muted">+ {{ $c->total - $c->active }} inactive</p>
+                    <p class="mt-1 text-[11px] text-muted sm:text-xs">+ {{ $c->total - $c->active }} inactive</p>
                 @endif
             </a>
         @endforeach

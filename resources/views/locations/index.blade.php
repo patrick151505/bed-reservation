@@ -22,10 +22,10 @@
         </x-slot:actions>
     </x-page-header>
 
-    <section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         @foreach ($stats as [$label, $value, $icon, $chip, $hint])
-            <div class="card flex items-center gap-4 !p-5">
-                <div class="grid size-11 shrink-0 place-items-center rounded-xl {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
+            <div class="card flex min-w-0 items-center gap-4 !p-3.5 sm:!p-5">
+                <div class="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid {{ $chip }}"><x-icon :name="$icon" class="size-5" /></div>
                 <div class="min-w-0">
                     <p class="text-xl font-semibold leading-tight">{{ number_format($value) }}</p>
                     <p class="text-xs font-medium">{{ $label }}</p>
